@@ -55,6 +55,7 @@ export default function EpisodeNav({
       {prevTarget ? (
         <Link
           href={`/watch/tv/${tvId}/${prevTarget.season}/${prevTarget.episode}`}
+          prefetch={false}
           className="btn btn--ghost"
           title={`Go to Season ${prevTarget.season} Episode ${prevTarget.episode}`}
         >
@@ -66,6 +67,7 @@ export default function EpisodeNav({
       {nextTarget ? (
         <Link
           href={`/watch/tv/${tvId}/${nextTarget.season}/${nextTarget.episode}`}
+          prefetch={false}
           className="btn btn--ghost"
           title={`Go to Season ${nextTarget.season} Episode ${nextTarget.episode}`}
         >

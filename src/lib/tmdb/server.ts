@@ -67,16 +67,38 @@ export async function tmdbFetch<T = unknown>(
   const headers: Record<string, string> = { accept: 'application/json' };
   if (ACCESS_TOKEN) headers.Authorization = `Bearer ${ACCESS_TOKEN}`;
 
-  const res = await fetch(url, {
-    headers,
-    next: { revalidate },
-  });
-
-  if (!res.ok) {
-    throw new TMDBError(`TMDB request failed: ${path} (${res.status})`, res.status);
+  let lastStatus = 500;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    try {
+      const res = await fetch(url, {
+        headers,
+        signal: ctrl.signal,
+        next: { revalidate },
+      });
+      if (res.ok) {
+        return (await res.json()) as T;
+      }
+      lastStatus = res.status;
+      if (res.status !== 429 && res.status < 500) {
+        throw new TMDBError(`TMDB request failed: ${path} (${res.status})`, res.status);
+      }
+    } catch (err) {
+      if (err instanceof TMDBError && err.status !== 429 && err.status < 500) {
+        throw err;
+      }
+      if (attempt === 1) {
+        if (err instanceof TMDBError) throw err;
+        throw new TMDBError(`TMDB request failed: ${path}`, lastStatus);
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+    await new Promise(r => setTimeout(r, 250));
   }
 
-  return (await res.json()) as T;
+  throw new TMDBError(`TMDB request failed: ${path} (${lastStatus})`, lastStatus);
 }
 
 export function isTMDBConfigured(): boolean {
@@ -278,8 +300,9 @@ export async function getMovieDetails(id: number): Promise<MediaDetails | null> 
       { params: { append_to_response: 'videos,credits,similar,watch/providers,external_ids' } }
     );
     return mapDetails(data, 'movie');
-  } catch {
-    return null;
+  } catch (err) {
+    if (err instanceof TMDBError && err.status === 404) return null;
+    throw err;
   }
 }
 
@@ -290,8 +313,9 @@ export async function getTVDetails(id: number): Promise<MediaDetails | null> {
       { params: { append_to_response: 'videos,credits,similar,watch/providers,external_ids' } }
     );
     return mapDetails(data, 'tv');
-  } catch {
-    return null;
+  } catch (err) {
+    if (err instanceof TMDBError && err.status === 404) return null;
+    throw err;
   }
 }
 

@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { Play, Star, Calendar, Clock, ExternalLink, Volume2 } from 'lucide-react';
+import { Play, Star, Calendar, Clock, ExternalLink } from 'lucide-react';
 import StateView from '@/components/StateView';
 import MediaRow from '@/components/MediaRow';
 import WatchlistButton from '@/components/WatchlistButton';
+import DetailLanguages from '@/components/DetailLanguages';
 import { getMovieDetails, isTMDBConfigured } from '@/lib/tmdb/server';
 import { posterUrl, backdropUrl, profileUrl } from '@/lib/tmdb/image';
 import { watchMovieUrl, parseIdFromSlug } from '@/utils/slug';
-import { discoverLanguages } from '@/lib/languages';
 import './detail.css';
 
 interface PageProps {
@@ -68,12 +68,6 @@ export default async function MoviePage({ params }: PageProps) {
   const runtime = movie.runtime
     ? `${Math.floor(movie.runtime / 60)}h ${movie.runtime % 60}m`
     : null;
-
-  const languages = discoverLanguages({
-    originalLanguage: movie.originalLanguage,
-    spokenLanguages: movie.spokenLanguages,
-    isAnime: movie.genreIds.includes(16),
-  });
 
   return (
     <main className="detail-page page-transition">
@@ -142,33 +136,16 @@ export default async function MoviePage({ params }: PageProps) {
               </div>
             )}
 
-            {/* Available Languages Section */}
-            <div className="detail-hero__languages" aria-label="Available audio languages">
-              <span className="detail-hero__languages-title">
-                <Volume2 size={13} /> Available Languages:
-              </span>
-              <div className="detail-hero__languages-list">
-                {languages.hasHindiAudio && (
-                  <span
-                    className={`badge ${languages.originalLanguage?.code === 'hi' ? 'badge--accent' : 'badge--hindi'}`}
-                  >
-                    🇮🇳 Hindi {languages.originalLanguage?.code === 'hi' ? '(Original)' : '(Dubbed)'}
-                  </span>
-                )}
-                {languages.audioLanguages
-                  .filter(l => l.code !== 'hi')
-                  .map(lang => (
-                    <span key={lang.code} className="badge badge--muted">
-                      {lang.flag} {lang.label} {lang.kind === 'original' ? '(Original)' : ''}
-                    </span>
-                  ))}
-              </div>
-            </div>
+            <DetailLanguages
+              type="movie"
+              id={movie.id}
+              originalLanguage={movie.originalLanguage}
+            />
 
             {movie.overview && <p className="detail-hero__overview">{movie.overview}</p>}
 
             <div className="detail-hero__actions">
-              <Link href={watchMovieUrl(movie.id)} className="btn btn--primary">
+              <Link href={watchMovieUrl(movie.id)} prefetch={false} className="btn btn--primary">
                 <Play size={18} fill="currentColor" /> Watch now
               </Link>
               {movie.trailerKey && (

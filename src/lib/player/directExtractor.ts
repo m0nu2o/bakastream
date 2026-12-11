@@ -90,7 +90,13 @@ async function decryptStreamUrl(cipherText: string): Promise<string> {
 
 function cdnPriorityScore(url: string): number {
   const lower = url.toLowerCase();
-  if (lower.includes('vercetti.org') || lower.includes('cdn2.ngcloud.app')) return 1;
+  if (
+    lower.includes('vercetti.org') ||
+    lower.includes('cdn2.ngcloud.app') ||
+    lower.includes('planetaryodyssey.xyz')
+  ) {
+    return 1;
+  }
   if (lower.includes('cdn.ngcloud.app')) return 8;
   if (lower.includes('hscow.com') || lower.includes('fcxmb.com')) return 10;
   return 6;
@@ -248,10 +254,13 @@ export async function extractDirectStreams(params: {
       ? `tv/${params.id}/${params.season ?? 1}/${params.episode ?? 1}`
       : `movie/${params.id}`;
 
+  const apiCtrl = new AbortController();
+  const apiTimer = setTimeout(() => apiCtrl.abort(), 6000);
   const [apiRes, subtitles] = await Promise.all([
-    fetch(`https://vidrock.net/api/${path}`, { cache: 'no-store' })
+    fetch(`https://vidrock.net/api/${path}`, { cache: 'no-store', signal: apiCtrl.signal })
       .then(r => (r.ok ? r.json() : null))
-      .catch(() => null),
+      .catch(() => null)
+      .finally(() => clearTimeout(apiTimer)),
     fetchSubtitlesWithTimeout(path),
   ]);
 

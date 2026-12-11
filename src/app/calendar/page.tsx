@@ -43,40 +43,50 @@ export default function CalendarPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
-  // Fetch calendar entries once on mount
+  // Fetch calendar entries once on mount with resilient retry
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
 
-    fetch('/api/calendar?category=all')
-      .then(res => res.json())
-      .then(data => {
-        if (cancelled) return;
-        if (data.success && Array.isArray(data.entries)) {
-          const normalized = (data.entries as CalendarEntry[]).map(entry => {
-            if (entry.category === 'anime' && entry.airTimestamp) {
-              const d = new Date(entry.airTimestamp);
-              return {
-                ...entry,
-                airDate: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
-                airTime: d.toLocaleTimeString('en-US', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  hour12: false,
-                }),
-              };
-            }
-            return entry;
-          });
-          setEntries(normalized);
+    const loadCalendar = async () => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch('/api/calendar?category=all');
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (cancelled) return;
+          if (data.success && Array.isArray(data.entries)) {
+            const normalized = (data.entries as CalendarEntry[]).map(entry => {
+              if (entry.category === 'anime' && entry.airTimestamp) {
+                const d = new Date(entry.airTimestamp);
+                return {
+                  ...entry,
+                  airDate: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+                  airTime: d.toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false,
+                  }),
+                };
+              }
+              return entry;
+            });
+            setEntries(normalized);
+            return;
+          }
+        } catch (err) {
+          if (attempt === 1) {
+            console.error('Failed to load release calendar:', err);
+          } else {
+            await new Promise(r => setTimeout(r, 400));
+          }
         }
-      })
-      .catch(err => {
-        console.error('Failed to load release calendar:', err);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+      }
+    };
+
+    loadCalendar().finally(() => {
+      if (!cancelled) setLoading(false);
+    });
 
     return () => {
       cancelled = true;
@@ -374,7 +384,7 @@ export default function CalendarPage() {
                       return (
                         <article key={item.id} className="calendar-card">
                           <div className="calendar-card__poster-box">
-                            <Link href={href} className="calendar-card__poster-link" aria-label={item.title}>
+                            <Link href={href} prefetch={false} className="calendar-card__poster-link" aria-label={item.title}>
                               {item.posterUrl ? (
                                 <Image
                                   src={item.posterUrl}
@@ -414,7 +424,7 @@ export default function CalendarPage() {
 
                             {/* Center Hover Play button */}
                             <div className="calendar-card__play-overlay">
-                              <Link href={href} className="calendar-card__play-btn" aria-label={`View ${item.title}`}>
+                              <Link href={href} prefetch={false} className="calendar-card__play-btn" aria-label={`View ${item.title}`}>
                                 <Play size={16} fill="currentColor" />
                               </Link>
                             </div>
@@ -439,7 +449,7 @@ export default function CalendarPage() {
                               )}
                             </div>
 
-                            <Link href={href} className="calendar-card__title" title={item.title}>
+                            <Link href={href} prefetch={false} className="calendar-card__title" title={item.title}>
                               {item.title}
                             </Link>
 
@@ -494,7 +504,7 @@ export default function CalendarPage() {
 
                           {/* Thumbnail Poster */}
                           <div className="calendar-timeline__thumb-box">
-                            <Link href={href} className="calendar-timeline__thumb-link" aria-label={item.title}>
+                            <Link href={href} prefetch={false} className="calendar-timeline__thumb-link" aria-label={item.title}>
                               {item.posterUrl ? (
                                 <Image
                                   src={item.posterUrl}
@@ -540,7 +550,7 @@ export default function CalendarPage() {
                               ) : null}
                             </div>
 
-                            <Link href={href} className="calendar-timeline__title" title={item.title}>
+                            <Link href={href} prefetch={false} className="calendar-timeline__title" title={item.title}>
                               {item.title}
                             </Link>
 

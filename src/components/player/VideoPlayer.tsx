@@ -110,9 +110,17 @@ export default function VideoPlayer({
     setHud({ text, holding });
     if (!holding) {
       hudTimerRef.current = setTimeout(() => {
+        hudTimerRef.current = null;
         setHud(null);
       }, durationMs);
     }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
+      if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+    };
   }, []);
 
   // Quality levels
@@ -627,8 +635,9 @@ export default function VideoPlayer({
           if (video) video.playbackRate = speed;
           showHud(`${speed}× Speed`, 800, false);
         } else if (key === ' ' || key === 'k') {
+          const wasPaused = video?.paused ?? !playing;
           togglePlay();
-          showHud(playing ? '⏸ Paused' : '▶ Playing');
+          showHud(wasPaused ? '▶ Playing' : '⏸ Paused');
         } else if (key === 'arrowright' || key === 'l') {
           seekBy(10);
           showHud('▶▶ +10s');
@@ -637,13 +646,27 @@ export default function VideoPlayer({
       }
     };
 
+    const onBlur = () => {
+      if (holdTimerRef.current) {
+        clearTimeout(holdTimerRef.current);
+        holdTimerRef.current = null;
+      }
+      if (isHoldingRef.current) {
+        isHoldingRef.current = false;
+        if (video) video.playbackRate = speed;
+        setHud(null);
+      }
+      holdKeyRef.current = null;
+    };
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
       if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
-      if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
     };
   }, [
     togglePlay,
@@ -762,8 +785,13 @@ export default function VideoPlayer({
         onTimeUpdate={onTimeUpdate}
         onEnded={onEnded}
         onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
+        onPause={() => {
+          setPlaying(false);
+          setBuffering(false);
+        }}
         onWaiting={() => setBuffering(true)}
+        onCanPlay={() => setBuffering(false)}
+        onSeeked={() => setBuffering(false)}
         onPlaying={() => setBuffering(false)}
         onError={() => tryFailoverOrError('Video stream could not be loaded.')}
         onVolumeChange={() => {

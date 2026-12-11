@@ -80,6 +80,7 @@ export default function MediaCard({ content, onPlay, customBadge }: Props) {
           ) : (
             <Link
               href={href}
+              prefetch={false}
               className="media-card__play-btn"
               aria-label={`Play ${content.title}`}
             >

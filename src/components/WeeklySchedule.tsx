@@ -75,40 +75,50 @@ export default function WeeklySchedule({ isEmbedded = true }: Props) {
     return tabs;
   }, []);
 
-  // Fetch calendar entries once on mount
+  // Fetch calendar entries once on mount with resilient retry
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
 
-    fetch('/api/calendar?category=all')
-      .then(res => res.json())
-      .then(data => {
-        if (cancelled) return;
-        if (data.success && Array.isArray(data.entries)) {
-          const normalized = (data.entries as CalendarEntry[]).map(entry => {
-            if (entry.category === 'anime' && entry.airTimestamp) {
-              const d = new Date(entry.airTimestamp);
-              return {
-                ...entry,
-                airDate: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
-                airTime: d.toLocaleTimeString('en-US', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  hour12: false,
-                }),
-              };
-            }
-            return entry;
-          });
-          setEntries(normalized);
+    const loadSchedule = async () => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const res = await fetch('/api/calendar?category=all');
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          if (cancelled) return;
+          if (data.success && Array.isArray(data.entries)) {
+            const normalized = (data.entries as CalendarEntry[]).map(entry => {
+              if (entry.category === 'anime' && entry.airTimestamp) {
+                const d = new Date(entry.airTimestamp);
+                return {
+                  ...entry,
+                  airDate: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
+                  airTime: d.toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false,
+                  }),
+                };
+              }
+              return entry;
+            });
+            setEntries(normalized);
+            return;
+          }
+        } catch (err) {
+          if (attempt === 1) {
+            console.error('Failed to load schedule:', err);
+          } else {
+            await new Promise(r => setTimeout(r, 400));
+          }
         }
-      })
-      .catch(err => {
-        console.error('Failed to load schedule:', err);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
+      }
+    };
+
+    loadSchedule().finally(() => {
+      if (!cancelled) setLoading(false);
+    });
 
     return () => {
       cancelled = true;
@@ -295,7 +305,7 @@ export default function WeeklySchedule({ isEmbedded = true }: Props) {
                 return (
                   <article key={`${item.id}-${idx}`} className="schedule-card">
                     <div className="schedule-card__poster-box">
-                      <Link href={href} className="schedule-card__poster-link" aria-label={item.title}>
+                      <Link href={href} prefetch={false} className="schedule-card__poster-link" aria-label={item.title}>
                         {item.posterUrl ? (
                           <Image
                             src={item.posterUrl}
@@ -336,7 +346,7 @@ export default function WeeklySchedule({ isEmbedded = true }: Props) {
 
                       {/* Center Play Button on hover */}
                       <div className="schedule-card__play-overlay">
-                        <Link href={href} className="schedule-card__play-btn" aria-label={`View ${item.title}`}>
+                        <Link href={href} prefetch={false} className="schedule-card__play-btn" aria-label={`View ${item.title}`}>
                           <Play size={18} fill="currentColor" />
                         </Link>
                       </div>
@@ -361,7 +371,7 @@ export default function WeeklySchedule({ isEmbedded = true }: Props) {
                         )}
                       </div>
 
-                      <Link href={href} className="schedule-card__title" title={item.title}>
+                      <Link href={href} prefetch={false} className="schedule-card__title" title={item.title}>
                         {item.title}
                       </Link>
 

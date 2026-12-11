@@ -703,9 +703,17 @@ function EmbedStage({
     setHud({ text, holding });
     if (!holding) {
       hudTimeoutRef.current = setTimeout(() => {
+        hudTimeoutRef.current = null;
         setHud(null);
       }, duration);
     }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (hudTimeoutRef.current) clearTimeout(hudTimeoutRef.current);
+      if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+    };
   }, []);
 
   useEffect(() => {
@@ -942,7 +950,6 @@ function EmbedStage({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
-      if (hudTimeoutRef.current) clearTimeout(hudTimeoutRef.current);
     };
   }, [broadcastToIframe, showHud, toggleLandscapeFullscreen]);
 

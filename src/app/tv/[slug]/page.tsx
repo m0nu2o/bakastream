@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { Play, Star, Calendar, ExternalLink, Volume2 } from 'lucide-react';
+import { Play, Star, Calendar, ExternalLink } from 'lucide-react';
 import StateView from '@/components/StateView';
 import MediaRow from '@/components/MediaRow';
 import WatchlistButton from '@/components/WatchlistButton';
+import DetailLanguages from '@/components/DetailLanguages';
 import { getTVDetails, isTMDBConfigured } from '@/lib/tmdb/server';
 import { posterUrl, backdropUrl, profileUrl } from '@/lib/tmdb/image';
 import { watchTVUrl, parseIdFromSlug } from '@/utils/slug';
-import { discoverLanguages } from '@/lib/languages';
 import EpisodeBrowser from './EpisodeBrowserClient';
 import './detail.css';
 
@@ -65,12 +65,6 @@ export default async function TVPage({ params }: PageProps) {
   const year = show.releaseDate?.slice(0, 4);
   const backdrop = backdropUrl(show.backdropPath, 'original');
   const poster = posterUrl(show.posterPath, 'w500');
-
-  const languages = discoverLanguages({
-    originalLanguage: show.originalLanguage,
-    spokenLanguages: show.spokenLanguages,
-    isAnime: show.genreIds.includes(16),
-  });
 
   return (
     <main className="detail-page page-transition">
@@ -140,34 +134,20 @@ export default async function TVPage({ params }: PageProps) {
               </div>
             )}
 
-            {/* Available Languages Section */}
-            <div className="detail-hero__languages" aria-label="Available audio languages">
-              <span className="detail-hero__languages-title">
-                <Volume2 size={13} /> Available Languages:
-              </span>
-              <div className="detail-hero__languages-list">
-                {languages.hasHindiAudio && (
-                  <span
-                    className={`badge ${languages.originalLanguage?.code === 'hi' ? 'badge--accent' : 'badge--hindi'}`}
-                  >
-                    🇮🇳 Hindi {languages.originalLanguage?.code === 'hi' ? '(Original)' : '(Dubbed)'}
-                  </span>
-                )}
-                {languages.audioLanguages
-                  .filter(l => l.code !== 'hi')
-                  .map(lang => (
-                    <span key={lang.code} className="badge badge--muted">
-                      {lang.flag} {lang.label} {lang.kind === 'original' ? '(Original)' : ''}
-                    </span>
-                  ))}
-              </div>
-            </div>
+            <DetailLanguages
+              type="tv"
+              id={show.id}
+              season={show.seasons[0]?.seasonNumber ?? 1}
+              episode={1}
+              originalLanguage={show.originalLanguage}
+            />
 
             {show.overview && <p className="detail-hero__overview">{show.overview}</p>}
 
             <div className="detail-hero__actions">
               <Link
                 href={watchTVUrl(show.id, show.seasons[0]?.seasonNumber ?? 1, 1)}
+                prefetch={false}
                 className="btn btn--primary"
               >
                 <Play size={18} fill="currentColor" /> Watch S1 E1
