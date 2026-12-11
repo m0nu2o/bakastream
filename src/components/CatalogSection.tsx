@@ -110,7 +110,7 @@ export default function CatalogSection({ title, type, items, viewAllHref, onPlay
               {renderIcon()}
             </span>
             {viewAllHref ? (
-              <Link href={viewAllHref} className="catalog-section__title-link">
+              <Link href={viewAllHref} prefetch={false} className="catalog-section__title-link">
                 <h2 className="catalog-section__title">{title}</h2>
               </Link>
             ) : (
@@ -160,7 +160,7 @@ export default function CatalogSection({ title, type, items, viewAllHref, onPlay
             </div>
 
             {viewAllHref && (
-              <Link href={viewAllHref} className="catalog-section__see-all" aria-label={`View all ${title}`}>
+              <Link href={viewAllHref} prefetch={false} className="catalog-section__see-all" aria-label={`View all ${title}`}>
                 <span>See all</span>
                 <ChevronRight size={14} />
               </Link>

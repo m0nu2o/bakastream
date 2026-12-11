@@ -128,12 +128,13 @@ export default function Hero({ items, genres = [] }: Props) {
         {item.overview && <p className="hero__overview">{item.overview}</p>}
 
         <div className="hero__actions">
-          <Link href={watchHref} className="hero__watch-btn" aria-label={`Watch ${item.title}`}>
+          <Link href={watchHref} prefetch={false} className="hero__watch-btn" aria-label={`Watch ${item.title}`}>
             <span className="hero__watch-icon">▶</span>
             <span>Watch now</span>
           </Link>
           <Link
             href={mediaUrl(item)}
+            prefetch={false}
             className="hero__info-btn"
             aria-label={`Details for ${item.title}`}
           >

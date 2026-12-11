@@ -228,7 +228,7 @@ export default function WeeklySchedule({ isEmbedded = true }: Props) {
             </div>
 
             {isEmbedded && (
-              <Link href="/calendar" className="weekly-schedule__see-all" aria-label="View full schedule calendar">
+              <Link href="/calendar" prefetch={false} className="weekly-schedule__see-all" aria-label="View full schedule calendar">
                 <span>Full Calendar</span>
                 <ChevronRight size={14} />
               </Link>

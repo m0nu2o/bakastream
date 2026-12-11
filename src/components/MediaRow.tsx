@@ -47,7 +47,7 @@ export default function MediaRow({ title, items, seeAllHref, onPlay, loading }: 
       <div className="media-row__header">
         <h2 className="media-row__title">{title}</h2>
         {seeAllHref && !loading && (
-          <Link href={seeAllHref.href} className="section__link">
+          <Link href={seeAllHref.href} prefetch={false} className="section__link">
             {seeAllHref.label ?? 'See all'} <ChevronRight size={14} />
           </Link>
         )}

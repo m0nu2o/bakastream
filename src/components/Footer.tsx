@@ -32,7 +32,7 @@ export default function Footer() {
       <div className="footer-top">
         <div className="footer-top__inner">
           <div className="footer-top__brand">
-            <Link href="/" className="footer-top__logo" aria-label="BakaStream home">
+            <Link href="/" prefetch={false} className="footer-top__logo" aria-label="BakaStream home">
               <BakaLogo size={28} />
               <span className="footer-top__logo-text">
                 <span className="footer-top__logo-accent">BAKA</span>STREAM
@@ -44,22 +44,22 @@ export default function Footer() {
           </div>
 
           <nav className="footer-top__nav" aria-label="Footer Navigation">
-            <Link href="/" className="footer-top__link">
+            <Link href="/" prefetch={false} className="footer-top__link">
               <Film size={13} /> Home
             </Link>
-            <Link href="/movies" className="footer-top__link">
+            <Link href="/movies" prefetch={false} className="footer-top__link">
               Movies
             </Link>
-            <Link href="/tv" className="footer-top__link">
+            <Link href="/tv" prefetch={false} className="footer-top__link">
               <MonitorPlay size={13} /> TV Series
             </Link>
-            <Link href="/anime" className="footer-top__link">
+            <Link href="/anime" prefetch={false} className="footer-top__link">
               <Sparkles size={13} /> Anime
             </Link>
-            <Link href="/watchlist" className="footer-top__link">
+            <Link href="/watchlist" prefetch={false} className="footer-top__link">
               <Bookmark size={13} /> Watchlist
             </Link>
-            <Link href="/about" className="footer-top__link">
+            <Link href="/about" prefetch={false} className="footer-top__link">
               <Info size={13} /> Legal
             </Link>
           </nav>

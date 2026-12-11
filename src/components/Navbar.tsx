@@ -97,7 +97,7 @@ export default function Navbar() {
     <>
       <header className={`navbar ${scrolled ? 'navbar--scrolled' : ''}`}>
         <div className="navbar__inner">
-          <Link href="/" className="navbar__logo" aria-label="BakaStream home">
+          <Link href="/" prefetch={false} className="navbar__logo" aria-label="BakaStream home">
             <BakaLogo size={32} />
             <div className="navbar__logo-text-box">
               <span className="navbar__logo-main">

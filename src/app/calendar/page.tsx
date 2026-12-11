@@ -578,7 +578,7 @@ export default function CalendarPage() {
                           {/* Quick Action Buttons */}
                           <div className="calendar-timeline__action-col">
                             <ShelfSelector content={mediaSummary} variant="card-badge" />
-                            <Link href={href} className="calendar-timeline__watch-link" aria-label={`Watch ${item.title}`}>
+                            <Link href={href} prefetch={false} className="calendar-timeline__watch-link" aria-label={`Watch ${item.title}`}>
                               <Play size={13} fill="currentColor" />
                               <span>View</span>
                             </Link>

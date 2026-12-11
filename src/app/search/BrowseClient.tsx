@@ -198,6 +198,7 @@ export default function BrowseClient({ results, genres, page, totalPages = 500 }
                 <Link
                   key={cat.href}
                   href={cat.href}
+                  prefetch={false}
                   className={`${styles.categoryChip} ${isActive ? styles.categoryChipActive : ''}`}
                 >
                   <span>{cat.icon}</span>

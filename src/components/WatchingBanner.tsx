@@ -58,6 +58,7 @@ export default function WatchingBanner({ item, onPlay }: Props) {
         <div className="watching-banner">
           <Link
             href={watchHref}
+            prefetch={false}
             className="watching-banner__link"
             aria-label={`Watch ${title}`}
             onClick={e => {
