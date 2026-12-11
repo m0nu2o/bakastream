@@ -171,6 +171,7 @@ export default function WatchClient({
                 season,
                 episode,
                 preferredLanguage: nextLang,
+                originalLanguage: content.originalLanguage,
                 subOrDub: nextSubOrDub,
               })
                 .then(res => ({ ...res, done: true }))

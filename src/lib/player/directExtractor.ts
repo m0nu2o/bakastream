@@ -114,6 +114,19 @@ function extractQualityFromUrl(url: string): { label?: string; bonus: number } {
   return { label: `${q}p`, bonus: 0 };
 }
 
+function canonicalAssetId(url: string): string {
+  try {
+    const p = new URL(url).pathname.toLowerCase();
+    return p
+      .replace(/^\/hls(?:_mps)?\//, '/asset/')
+      .replace(/\/(2160|1440|1080|720|480|360)\/index(?:_preview)?_\d+\.m3u8$/i, '')
+      .replace(/\/index(?:_preview)?_\d+\.m3u8$/i, '')
+      .replace(/_(2160|1440|1080|720|480|360)[pP]?$/i, '');
+  } catch {
+    return url.split('?')[0];
+  }
+}
+
 function canonicalLangKey(rawLanguage?: string): {
   key: string;
   label: string;
@@ -243,6 +256,7 @@ export async function extractDirectStreams(params: {
   season?: number;
   episode?: number;
   preferredLanguage?: string;
+  originalLanguage?: string | null;
   subOrDub?: 'sub' | 'dub';
 }): Promise<DirectExtractionResult> {
   if (typeof window === 'undefined' || !window.crypto?.subtle) {
@@ -341,9 +355,51 @@ export async function extractDirectStreams(params: {
     return { streams: [], availableLanguages: [], subtitles };
   }
 
-  verified.sort((a, b) => b.totalScore - a.totalScore);
+  // Deduplicate fake multi-language labels that actually point to the exact same media asset hash/path.
+  // Preserve multiple CDN/quality mirrors of the SAME genuine language, but never present identical-file clones as separate dubs.
+  const origNorm = normalizeLanguage(params.originalLanguage);
+  const origLangKey = origNorm?.isVerified ? origNorm.label.toLowerCase() : undefined;
 
-  const streams: DirectStreamOption[] = verified.map(
+  const assetGroups = new Map<string, ScoredCandidate[]>();
+  for (const item of verified) {
+    const assetKey = canonicalAssetId(item.url);
+    const group = assetGroups.get(assetKey) ?? [];
+    group.push(item);
+    assetGroups.set(assetKey, group);
+  }
+
+  const authenticVerified: ScoredCandidate[] = [];
+  for (const group of assetGroups.values()) {
+    const distinctLangs = new Set(group.map(g => g.langKey));
+    if (distinctLangs.size <= 1) {
+      authenticVerified.push(...group);
+      continue;
+    }
+
+    // Multiple distinct language labels point to ONE identical media asset file.
+    // Pick the single genuine language for that asset:
+    // 1. Original Hindi shows (Campus Diaries / Mirzapur) -> keep Hindi
+    // 2. Otherwise prefer English if present (since primary mirror slots on multi-labeled streams are English),
+    //    or match TMDB originalLanguage if present, else first highest-priority mirror slot.
+    let trueLangKey: string;
+    if (origLangKey === 'hindi' && distinctLangs.has('hindi')) {
+      trueLangKey = 'hindi';
+    } else if (distinctLangs.has('english') && group.some(g => g.langKey === 'english' && ['Nova', 'Atlas', 'Astra', 'Lyra', 'Elara'].includes(g.id))) {
+      trueLangKey = 'english';
+    } else if (origLangKey && distinctLangs.has(origLangKey)) {
+      trueLangKey = origLangKey;
+    } else if (distinctLangs.has('english')) {
+      trueLangKey = 'english';
+    } else {
+      trueLangKey = group[0].langKey;
+    }
+
+    authenticVerified.push(...group.filter(g => g.langKey === trueLangKey));
+  }
+
+  authenticVerified.sort((a, b) => b.totalScore - a.totalScore);
+
+  const streams: DirectStreamOption[] = authenticVerified.map(
     ({ id, label, language, langKey, flag, nativeLabel, quality, url, streamType }) => ({
       id,
       label,

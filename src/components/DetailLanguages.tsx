@@ -34,6 +34,7 @@ export default function DetailLanguages({
       id,
       season: type === 'tv' ? (season ?? 1) : undefined,
       episode: type === 'tv' ? (episode ?? 1) : undefined,
+      originalLanguage,
     })
       .then(res => {
         if (!cancelled) {
