@@ -16,6 +16,7 @@ import {
   Clapperboard,
 } from 'lucide-react';
 import ShelfSelector from '@/components/ShelfSelector';
+import { loadFullCalendarSchedule } from '@/lib/anilistSchedule';
 import type { CalendarEntry } from '@/app/api/calendar/route';
 import type { MediaSummary } from '@/types';
 import './WeeklySchedule.css';
@@ -75,50 +76,21 @@ export default function WeeklySchedule({ isEmbedded = true }: Props) {
     return tabs;
   }, []);
 
-  // Fetch calendar entries once on mount with resilient retry
+  // Fetch full 7-day calendar entries once on mount
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
 
-    const loadSchedule = async () => {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const res = await fetch('/api/calendar?category=all');
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = await res.json();
-          if (cancelled) return;
-          if (data.success && Array.isArray(data.entries)) {
-            const normalized = (data.entries as CalendarEntry[]).map(entry => {
-              if (entry.category === 'anime' && entry.airTimestamp) {
-                const d = new Date(entry.airTimestamp);
-                return {
-                  ...entry,
-                  airDate: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`,
-                  airTime: d.toLocaleTimeString('en-US', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    hour12: false,
-                  }),
-                };
-              }
-              return entry;
-            });
-            setEntries(normalized);
-            return;
-          }
-        } catch (err) {
-          if (attempt === 1) {
-            console.error('Failed to load schedule:', err);
-          } else {
-            await new Promise(r => setTimeout(r, 400));
-          }
-        }
-      }
-    };
-
-    loadSchedule().finally(() => {
-      if (!cancelled) setLoading(false);
-    });
+    loadFullCalendarSchedule()
+      .then(normalized => {
+        if (!cancelled) setEntries(normalized);
+      })
+      .catch(err => {
+        console.error('Failed to load schedule:', err);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
     return () => {
       cancelled = true;

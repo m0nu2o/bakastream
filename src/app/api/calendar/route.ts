@@ -101,7 +101,7 @@ function dateStrToTimestamp(dateStr: string, defaultHourUtc = 14): number {
 }
 
 /**
- * Fetch up to 5 pages (250 real airing episodes) from AniList.
+ * Fetch up to 4 pages (200 real airing episodes across all 7 days) from AniList.
  */
 async function fetchAniListSchedule(startSec: number, endSec: number): Promise<CalendarEntry[]> {
   const fields = `
@@ -116,7 +116,6 @@ async function fetchAniListSchedule(startSec: number, endSec: number): Promise<C
       bannerImage
       genres
       averageScore
-      description
       status
     }
   `;
@@ -126,33 +125,32 @@ async function fetchAniListSchedule(startSec: number, endSec: number): Promise<C
       p2: Page(page: 2, perPage: 50) { airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) { ${fields} } }
       p3: Page(page: 3, perPage: 50) { airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) { ${fields} } }
       p4: Page(page: 4, perPage: 50) { airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) { ${fields} } }
-      p5: Page(page: 5, perPage: 50) { airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) { ${fields} } }
     }
   `;
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 4500);
+    const timeoutId = setTimeout(() => controller.abort(), 6500);
 
     const res = await fetch('https://graphql.anilist.co', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Accept: 'application/json',
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
       },
       body: JSON.stringify({
         query,
         variables: { start: startSec, end: endSec },
       }),
       signal: controller.signal,
-      next: { revalidate: 1800 },
     });
 
     clearTimeout(timeoutId);
 
-    if (!res.ok) return [];
+    if (!res.ok) {
+      console.warn('[Calendar API] AniList returned status:', res.status);
+      return [];
+    }
     const json = (await res.json()) as {
       data?: Record<string, { airingSchedules?: AniListAiringItem[] }>;
     };
@@ -162,7 +160,6 @@ async function fetchAniListSchedule(startSec: number, endSec: number): Promise<C
       ...(json.data?.p2?.airingSchedules || []),
       ...(json.data?.p3?.airingSchedules || []),
       ...(json.data?.p4?.airingSchedules || []),
-      ...(json.data?.p5?.airingSchedules || []),
     ];
 
     const seen = new Set<string>();
@@ -291,7 +288,21 @@ export async function GET(request: NextRequest) {
   const startSec = Math.floor(startOfWindow.getTime() / 1000) - 43200; // 12h grace for local timezone Today
   const endSec = Math.floor(endOfWindow.getTime() / 1000) + 43200;
   const minAirDate = formatYMD(new Date(startOfWindow.getTime() - 86400_000));
+  const midAirDate = formatYMD(new Date(startOfWindow.getTime() + 2 * 86400_000));
   const maxAirDate = formatYMD(endOfWindow);
+
+  const isSingleCategory = categoryFilter !== 'all';
+
+  /** Interleave two lists so early-week and late-week airing shows are evenly sampled within subrequest caps. */
+  function interleaveIds(a: number[], b: number[]): number[] {
+    const out: number[] = [];
+    const len = Math.max(a.length, b.length);
+    for (let i = 0; i < len; i++) {
+      if (i < a.length) out.push(a[i]);
+      if (i < b.length) out.push(b[i]);
+    }
+    return out;
+  }
 
   const results: CalendarEntry[] = [];
 
@@ -305,27 +316,45 @@ export async function GET(request: NextRequest) {
           if (animeEntries.length > 0) {
             results.push(...animeEntries);
           } else {
-            const disc = await tmdbFetch<{ results: RawTMDBListItem[] }>('/discover/tv', {
-              params: {
-                with_genres: '16',
-                with_original_language: 'ja',
-                'air_date.gte': minAirDate,
-                'air_date.lte': maxAirDate,
-                with_status: '0',
-                sort_by: 'popularity.desc',
-                page: 1,
-              },
-              revalidate: 1800,
-            }).catch(() => ({ results: [] }));
+            const [discEarly, discLate] = await Promise.all([
+              tmdbFetch<{ results: RawTMDBListItem[] }>('/discover/tv', {
+                params: {
+                  with_genres: '16',
+                  with_original_language: 'ja',
+                  'air_date.gte': minAirDate,
+                  'air_date.lte': midAirDate,
+                  with_status: '0',
+                  sort_by: 'popularity.desc',
+                  page: 1,
+                },
+                revalidate: 1800,
+              }).catch(() => ({ results: [] })),
+              tmdbFetch<{ results: RawTMDBListItem[] }>('/discover/tv', {
+                params: {
+                  with_genres: '16',
+                  with_original_language: 'ja',
+                  'air_date.gte': midAirDate,
+                  'air_date.lte': maxAirDate,
+                  with_status: '0',
+                  sort_by: 'popularity.desc',
+                  page: 1,
+                },
+                revalidate: 1800,
+              }).catch(() => ({ results: [] })),
+            ]);
+            const ids = interleaveIds(
+              (discEarly.results || []).map(r => r.id),
+              (discLate.results || []).map(r => r.id)
+            );
             const verified = await enrichRealTVSchedules(
-              (disc.results || []).map(r => r.id),
+              ids,
               'anime',
               ['Anime'],
               minAirDate,
               maxAirDate,
               14,
               'Weekly Airing',
-              8
+              isSingleCategory ? 24 : 10
             );
             results.push(...verified);
           }
@@ -333,23 +362,40 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 2. K-DRAMA RELEASES (Only returning scripted Korean dramas actually airing this week)
+    // 2. K-DRAMA RELEASES (Scripted Korean dramas distributed across all 7 days)
     if (categoryFilter === 'all' || categoryFilter === 'kdrama') {
       promises.push(
-        tmdbFetch<{ results: RawTMDBListItem[] }>('/discover/tv', {
-          params: {
-            with_original_language: 'ko',
-            without_genres: '16,10764,10767,10763',
-            'air_date.gte': minAirDate,
-            'air_date.lte': maxAirDate,
-            with_status: '0',
-            sort_by: 'popularity.desc',
-            page: 1,
-          },
-          revalidate: 1800,
-        })
-          .then(async p1 => {
-            const ids = (p1.results || []).map(r => r.id);
+        Promise.all([
+          tmdbFetch<{ results: RawTMDBListItem[] }>('/discover/tv', {
+            params: {
+              with_original_language: 'ko',
+              without_genres: '16,10764,10767,10763',
+              'air_date.gte': minAirDate,
+              'air_date.lte': midAirDate,
+              with_status: '0',
+              sort_by: 'popularity.desc',
+              page: 1,
+            },
+            revalidate: 1800,
+          }).catch(() => ({ results: [] })),
+          tmdbFetch<{ results: RawTMDBListItem[] }>('/discover/tv', {
+            params: {
+              with_original_language: 'ko',
+              without_genres: '16,10764,10767,10763',
+              'air_date.gte': midAirDate,
+              'air_date.lte': maxAirDate,
+              with_status: '0',
+              sort_by: 'popularity.desc',
+              page: 1,
+            },
+            revalidate: 1800,
+          }).catch(() => ({ results: [] })),
+        ])
+          .then(async ([early, late]) => {
+            const ids = interleaveIds(
+              (early.results || []).map(r => r.id),
+              (late.results || []).map(r => r.id)
+            );
             const verified = await enrichRealTVSchedules(
               ids,
               'kdrama',
@@ -358,7 +404,7 @@ export async function GET(request: NextRequest) {
               maxAirDate,
               13,
               'KST Airing',
-              8
+              isSingleCategory ? 24 : 10
             );
             results.push(...verified);
           })
@@ -368,23 +414,40 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 3. C-DRAMA RELEASES (Only returning scripted Chinese dramas actually airing this week)
+    // 3. C-DRAMA RELEASES (Scripted Chinese dramas distributed across all 7 days)
     if (categoryFilter === 'all' || categoryFilter === 'cdrama') {
       promises.push(
-        tmdbFetch<{ results: RawTMDBListItem[] }>('/discover/tv', {
-          params: {
-            with_original_language: 'zh',
-            without_genres: '16,10764,10767,10763',
-            'air_date.gte': minAirDate,
-            'air_date.lte': maxAirDate,
-            with_status: '0',
-            sort_by: 'popularity.desc',
-            page: 1,
-          },
-          revalidate: 1800,
-        })
-          .then(async p1 => {
-            const ids = (p1.results || []).map(r => r.id);
+        Promise.all([
+          tmdbFetch<{ results: RawTMDBListItem[] }>('/discover/tv', {
+            params: {
+              with_original_language: 'zh',
+              without_genres: '16,10764,10767,10763',
+              'air_date.gte': minAirDate,
+              'air_date.lte': midAirDate,
+              with_status: '0',
+              sort_by: 'popularity.desc',
+              page: 1,
+            },
+            revalidate: 1800,
+          }).catch(() => ({ results: [] })),
+          tmdbFetch<{ results: RawTMDBListItem[] }>('/discover/tv', {
+            params: {
+              with_original_language: 'zh',
+              without_genres: '16,10764,10767,10763',
+              'air_date.gte': midAirDate,
+              'air_date.lte': maxAirDate,
+              with_status: '0',
+              sort_by: 'popularity.desc',
+              page: 1,
+            },
+            revalidate: 1800,
+          }).catch(() => ({ results: [] })),
+        ])
+          .then(async ([early, late]) => {
+            const ids = interleaveIds(
+              (early.results || []).map(r => r.id),
+              (late.results || []).map(r => r.id)
+            );
             const verified = await enrichRealTVSchedules(
               ids,
               'cdrama',
@@ -393,7 +456,7 @@ export async function GET(request: NextRequest) {
               maxAirDate,
               12,
               'CST Airing',
-              8
+              isSingleCategory ? 24 : 10
             );
             results.push(...verified);
           })
@@ -403,7 +466,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 4. GLOBAL & HINDI TV SERIES (Scripted returning shows airing this week, verified via /tv/{id})
+    // 4. GLOBAL & HINDI TV SERIES (Scripted returning shows across all 7 days)
     if (categoryFilter === 'all' || categoryFilter === 'tv') {
       promises.push(
         Promise.all([
@@ -411,6 +474,17 @@ export async function GET(request: NextRequest) {
             params: {
               without_genres: '16,10764,10767,10763',
               'air_date.gte': minAirDate,
+              'air_date.lte': midAirDate,
+              with_status: '0',
+              sort_by: 'popularity.desc',
+              page: 1,
+            },
+            revalidate: 1800,
+          }).catch(() => ({ results: [] })),
+          tmdbFetch<{ results: RawTMDBListItem[] }>('/discover/tv', {
+            params: {
+              without_genres: '16,10764,10767,10763',
+              'air_date.gte': midAirDate,
               'air_date.lte': maxAirDate,
               with_status: '0',
               sort_by: 'popularity.desc',
@@ -431,13 +505,19 @@ export async function GET(request: NextRequest) {
             revalidate: 1800,
           }).catch(() => ({ results: [] })),
         ])
-          .then(async ([globalDisc, hindiDisc]) => {
-            const candidateIds = [
-              ...(globalDisc.results || [])
+          .then(async ([early, late, hindiDisc]) => {
+            const globalIds = interleaveIds(
+              (early.results || [])
                 .filter(r => r.original_language !== 'ko' && r.original_language !== 'zh')
                 .map(r => r.id),
-              ...(hindiDisc.results || []).map(r => r.id),
-            ];
+              (late.results || [])
+                .filter(r => r.original_language !== 'ko' && r.original_language !== 'zh')
+                .map(r => r.id)
+            );
+            const candidateIds = interleaveIds(
+              globalIds,
+              (hindiDisc.results || []).map(r => r.id)
+            );
             const verified = await enrichRealTVSchedules(
               candidateIds,
               'tv',
@@ -446,7 +526,7 @@ export async function GET(request: NextRequest) {
               maxAirDate,
               19,
               'New Episode',
-              12
+              isSingleCategory ? 24 : 12
             );
             results.push(...verified);
           })
@@ -456,13 +536,22 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // 5. MOVIE PREMIERES (Strictly movies releasing within this exact 7-day window)
+    // 5. MOVIE PREMIERES (Split early/late week windows so every day has premieres)
     if (categoryFilter === 'all' || categoryFilter === 'movie' || categoryFilter === 'movies') {
       promises.push(
         Promise.all([
           tmdbFetch<{ results: RawTMDBListItem[] }>('/discover/movie', {
             params: {
               'primary_release_date.gte': minAirDate,
+              'primary_release_date.lte': midAirDate,
+              sort_by: 'popularity.desc',
+              page: 1,
+            },
+            revalidate: 1800,
+          }).catch(() => ({ results: [] })),
+          tmdbFetch<{ results: RawTMDBListItem[] }>('/discover/movie', {
+            params: {
+              'primary_release_date.gte': midAirDate,
               'primary_release_date.lte': maxAirDate,
               sort_by: 'popularity.desc',
               page: 1,
@@ -480,9 +569,13 @@ export async function GET(request: NextRequest) {
             revalidate: 1800,
           }).catch(() => ({ results: [] })),
         ])
-          .then(([disc1, discHi]) => {
+          .then(([discEarly, discLate, discHi]) => {
             const seen = new Set<number>();
-            [...(disc1.results || []), ...(discHi.results || [])].forEach(m => {
+            [
+              ...(discEarly.results || []),
+              ...(discLate.results || []),
+              ...(discHi.results || []),
+            ].forEach(m => {
               if (seen.has(m.id) || !isWithinDateRange(m.release_date, minAirDate, maxAirDate)) return;
               seen.add(m.id);
               const dateStr = m.release_date as string;
