@@ -153,28 +153,6 @@ export const LUMINA_SERVERS: LuminaServerConfig[] = [
       return `/api/embed-shield/vidlink/movie/${id}?autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
     },
   },
-  {
-    id: 'vidsrc-su',
-    name: 'VidSrc Ultra',
-    category: 'backup',
-    serverIndex: 6,
-    quality: '1080p Shielded',
-    badge: '🎬',
-    supportsMovie: true,
-    supportsTV: true,
-    supportsAnime: false,
-    supportsEnglishDub: true,
-    supportsHindiDub: false,
-    supportsSandbox: true,
-    description: 'High-speed global relay routed via Embed-Shield with multi-subtitle support.',
-    features: ['Global CDN', '0 Popups', 'Multi-Subs'],
-    getPlaybackUrl: ({ type, id, season, episode }) => {
-      if (type === 'tv' || season !== undefined) {
-        return `/api/embed-shield/vidsrc-su/embed/tv/${id}/${season || 1}/${episode || 1}`;
-      }
-      return `/api/embed-shield/vidsrc-su/embed/movie/${id}`;
-    },
-  },
 
   // ──────────────────────────────────────────────────────────────
   // ANIME — DEDICATED SUB/DUB & STRICT-SANDBOX ENGINES
@@ -271,42 +249,18 @@ export const LUMINA_SERVERS: LuminaServerConfig[] = [
       return `/api/embed-shield/vidrock/tv/${id}/${season || 1}/${episode || 1}`;
     },
   },
-  {
-    id: 'vidsrc-su-anime',
-    name: 'VidSrc Anime Ultra',
-    category: 'backup',
-    serverIndex: 6,
-    quality: '1080p Shielded',
-    badge: '🎬',
-    supportsMovie: false,
-    supportsTV: false,
-    supportsAnime: true,
-    supportsEnglishDub: true,
-    supportsHindiDub: false,
-    supportsSandbox: true,
-    description: 'Global backup anime mirror routed via Embed-Shield with multi-subtitle support.',
-    features: ['Multi-Subs', '0 Popups', 'Strict Sandbox'],
-    getPlaybackUrl: ({ type, id, season, episode, isDub }) => {
-      if (type === 'movie') {
-        return `/api/embed-shield/vidsrc-su/embed/movie/${id}${isDub ? '?dub=1' : ''}`;
-      }
-      return `/api/embed-shield/vidsrc-su/embed/tv/${id}/${season || 1}/${episode || 1}${isDub ? '?dub=1' : ''}`;
-    },
-  },
 ];
 
 export const AUTO_SWITCH_CHAIN: Record<string, string[]> = {
-  'vidsrc-pm': ['vidrock', 'nova', 'vidlink', 'vidsrc-su'],
-  nova: ['vidsrc-pm', 'vidrock', 'vidlink', 'vidsrc-su'],
-  vidrock: ['vidsrc-pm', 'nova', 'vidlink', 'vidsrc-su'],
-  vidlink: ['vidsrc-pm', 'vidrock', 'nova', 'vidsrc-su'],
-  'vidsrc-su': ['vidsrc-pm', 'vidrock', 'nova', 'vidlink'],
+  'vidsrc-pm': ['nova', 'vidrock', 'vidlink'],
+  nova: ['vidsrc-pm', 'vidrock', 'vidlink'],
+  vidrock: ['vidsrc-pm', 'nova', 'vidlink'],
+  vidlink: ['vidsrc-pm', 'vidrock', 'nova'],
 
-  'vidlink-anime': ['vidrock-anime', 'nova-anime', 'vidsrc-pm-anime', 'vidsrc-su-anime'],
-  'nova-anime': ['vidlink-anime', 'vidrock-anime', 'vidsrc-pm-anime', 'vidsrc-su-anime'],
-  'vidsrc-pm-anime': ['vidlink-anime', 'vidrock-anime', 'nova-anime', 'vidsrc-su-anime'],
-  'vidrock-anime': ['vidlink-anime', 'nova-anime', 'vidsrc-pm-anime', 'vidsrc-su-anime'],
-  'vidsrc-su-anime': ['vidlink-anime', 'vidrock-anime', 'nova-anime', 'vidsrc-pm-anime'],
+  'vidlink-anime': ['nova-anime', 'vidsrc-pm-anime', 'vidrock-anime'],
+  'nova-anime': ['vidlink-anime', 'vidsrc-pm-anime', 'vidrock-anime'],
+  'vidsrc-pm-anime': ['vidlink-anime', 'vidrock-anime', 'nova-anime'],
+  'vidrock-anime': ['vidlink-anime', 'nova-anime', 'vidsrc-pm-anime'],
 };
 
 export const LUMINA_ALIASES: Record<string, string> = {
@@ -316,7 +270,7 @@ export const LUMINA_ALIASES: Record<string, string> = {
   hikari: 'vidlink-anime',
   reanime: 'vidlink-anime',
   'nova-anime': 'nova-anime',
-  'vidsrc-su-anime': 'vidsrc-su-anime',
+  'vidsrc-su-anime': 'vidrock-anime',
   'vidlink-anime': 'vidlink-anime',
   'vidsrc-pm-anime': 'vidsrc-pm-anime',
   'vidrock-anime': 'vidrock-anime',
@@ -327,9 +281,9 @@ export const LUMINA_ALIASES: Record<string, string> = {
   nova: 'nova',
   vidrock: 'vidrock',
   vidlink: 'vidlink',
-  vidfast: 'vidrock',
+  vidfast: 'vidlink',
   vidzee: 'vidrock',
-  'vidsrc-su': 'vidsrc-su',
+  'vidsrc-su': 'vidrock',
   '2embed': 'vidrock',
 
   screenscape: 'vidsrc-pm',

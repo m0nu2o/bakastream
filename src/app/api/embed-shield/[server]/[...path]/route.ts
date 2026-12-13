@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const UPSTREAM_SERVERS: Record<string, string> = {
   vidrock: 'https://vidrock.net',
-  vidfast: 'https://player.vidzee.wtf',
+  vidfast: 'https://vidfast.vc',
   vidlink: 'https://vidlink.pro',
   'vidsrc-su': 'https://vidsrc.su',
   '2embed': 'https://www.2embed.cc',
@@ -82,8 +82,14 @@ function buildShieldPolyfill(serverKey: string, targetOrigin: string, realPath: 
     if (u.indexOf('https://vidsrc.buzz/') === 0) return '/api/embed-shield/vidsrc-buzz/' + u.slice('https://vidsrc.buzz/'.length);
     if (u.indexOf('https://videm.buzz/') === 0) return '/api/embed-shield/videm-buzz/' + u.slice('https://videm.buzz/'.length);
     if (u.indexOf('https://streamsrcs.2embed.cc/') === 0) return '/api/embed-shield/vcr-2embed/' + u.slice('https://streamsrcs.2embed.cc/'.length);
-    if ((SERVER_KEY === 'vidzee' || SERVER_KEY === 'vidfast') && u.indexOf('https://core.vidzee.wtf/') === 0) {
+    if ((SERVER_KEY === 'vidzee') && u.indexOf('https://core.vidzee.wtf/') === 0) {
       return PREFIX + '/__core/' + u.slice('https://core.vidzee.wtf/'.length);
+    }
+    if (u.indexOf('https://vidfast.pro/') === 0) {
+      return PREFIX + '/' + u.slice('https://vidfast.pro/'.length);
+    }
+    if (u.indexOf('https://yamaexchange.com/') === 0 || u.indexOf('https://adsco.re/') === 0) {
+      return 'data:text/javascript,';
     }
     if (SERVER_KEY === 'vidsrc-su' && u.indexOf('https://themoviedb.') === 0) {
       var slashIdx = u.indexOf('/', 8);
@@ -130,17 +136,29 @@ function buildShieldPolyfill(serverKey: string, targetOrigin: string, realPath: 
         set: function(v) { return iframeDesc.set.call(this, rewriteUrl(v)); }
       });
     }
+    function notifyPdfLoaded(el) {
+      var tries = 0;
+      function check() {
+        if (el.isConnected && el.parentNode) {
+          try {
+            if (typeof el.onload === 'function') el.onload();
+          } catch (e) {}
+          try {
+            el.dispatchEvent(new Event('load'));
+          } catch (e) {}
+        } else if (tries++ < 20) {
+          requestAnimationFrame(check);
+        }
+      }
+      requestAnimationFrame(check);
+    }
     var origSetAttr = Element.prototype.setAttribute;
     Element.prototype.setAttribute = function(k, v) {
       if ((k === 'src' || k === 'href') && typeof v === 'string' && this.tagName !== 'A') {
         v = rewriteUrl(v);
       }
       if (k === 'data' && this.tagName === 'OBJECT' && typeof v === 'string' && v.indexOf('application/pdf') !== -1) {
-        var self = this;
-        setTimeout(function() {
-          if (typeof self.onload === 'function') self.onload();
-          self.dispatchEvent(new Event('load'));
-        }, 10);
+        notifyPdfLoaded(this);
         return;
       }
       return origSetAttr.call(this, k, v);
@@ -152,11 +170,7 @@ function buildShieldPolyfill(serverKey: string, targetOrigin: string, realPath: 
         get: function() { return objDesc.get.call(this); },
         set: function(v) {
           if (typeof v === 'string' && v.indexOf('application/pdf') !== -1) {
-            var self = this;
-            setTimeout(function() {
-              if (typeof self.onload === 'function') self.onload();
-              self.dispatchEvent(new Event('load'));
-            }, 10);
+            notifyPdfLoaded(this);
             return v;
           }
           return objDesc.set.call(this, v);
@@ -277,20 +291,37 @@ async function handleProxy(
   const search = request.nextUrl.search || '';
   let subPath = joined + search;
 
-  // Neutralize VidZee Ads module cleanly while keeping ES module exports valid
-  if (server === 'vidzee' && /\/assets\/Ads-[^/]+\.js$/i.test(joined)) {
-    return new NextResponse('export function A(){return null;}export function E(){return null;}', {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/javascript; charset=utf-8',
-        'Cache-Control': 'public, max-age=86400, s-maxage=86400',
-      },
-    });
+  // Neutralize ad-network scripts & telemetry beacons cleanly inside shielded embeds
+  if (
+    joined === '/cdn-cgi/rum' ||
+    joined === '/api/mercury' ||
+    joined === '/api/venus' ||
+    (server === 'vidzee' && /\/assets\/Ads-[^/]+\.js$/i.test(joined))
+  ) {
+    if (joined.endsWith('.js')) {
+      return new NextResponse('export function A(){return null;}export function E(){return null;}', {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'public, max-age=86400, s-maxage=86400',
+        },
+      });
+    }
+    if (joined === '/api/mercury' || joined === '/api/venus') {
+      return new NextResponse('/* shielded */', {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'public, max-age=86400, s-maxage=86400',
+        },
+      });
+    }
+    return new NextResponse(null, { status: 204 });
   }
 
   // Handle vidsrc.su TMDB helper subdomain relay and core.vidzee.wtf stream API relay
   let targetUrl = upstreamBase + subPath;
-  const isCoreVidzee = (server === 'vidzee' || server === 'vidfast') && joined.startsWith('/__core/');
+  const isCoreVidzee = server === 'vidzee' && joined.startsWith('/__core/');
   if (server === 'vidsrc-su' && joined.startsWith('/__tm/')) {
     targetUrl = TMDB_SUB_HOST + '/' + joined.slice('/__tm/'.length) + search;
     subPath = '/' + joined.slice('/__tm/'.length) + search;

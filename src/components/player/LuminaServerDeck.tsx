@@ -130,6 +130,7 @@ export default function LuminaServerDeck({
               return (
                 <button
                   key={server.id}
+                  data-server-id={server.id}
                   type="button"
                   role="tab"
                   aria-selected={isActive}

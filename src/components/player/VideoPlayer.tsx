@@ -22,7 +22,6 @@ import {
   ChevronLeft,
   Zap,
   FastForward,
-  Keyboard,
   X,
 } from 'lucide-react';
 import type { PlaybackInfo } from '@/lib/providers/types';
@@ -938,16 +937,6 @@ export default function VideoPlayer({
               : ''}
           </h2>
         </div>
-
-        <button
-          type="button"
-          className="videoplayer__top-btn"
-          onClick={() => setShortcutsOpen(o => !o)}
-          aria-label="Keyboard shortcuts"
-          title="Keyboard shortcuts (?)"
-        >
-          <Keyboard size={15} />
-        </button>
       </div>
 
       {/* Keyboard Shortcuts Help Overlay */}
@@ -1279,6 +1268,17 @@ export default function VideoPlayer({
                         </span>
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="videoplayer__menu-item videoplayer__menu-row"
+                      onClick={() => {
+                        setSettingsOpen(false);
+                        setShortcutsOpen(true);
+                      }}
+                    >
+                      <span>Shortcuts</span>
+                      <span className="videoplayer__menu-val">?</span>
+                    </button>
                   </>
                 ) : (
                   <>

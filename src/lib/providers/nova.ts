@@ -17,6 +17,7 @@
  */
 
 import { getExternalIds } from '@/lib/tmdb/server';
+import { ProviderTelemetry } from './lumina';
 import {
   type EmbedPlayback,
   type NativePlayback,
@@ -233,6 +234,10 @@ export class NovaProvider implements StreamProvider {
   }
 
   async resolve(req: ResolveRequest): Promise<PlaybackInfo> {
+    if (ProviderTelemetry.isInCooldown('nova-api')) {
+      return this.createNovaPlayerEmbed(req);
+    }
+
     const imdbId = await this.toImdbId(req);
     if (!imdbId) {
       return this.createNovaPlayerEmbed(req);
@@ -252,6 +257,7 @@ export class NovaProvider implements StreamProvider {
       const mediaInfo = await this.getJson<NovaMediaInfoResponse>(mediaInfoUrl);
 
       if (!mediaInfo || mediaInfo.success === false) {
+        ProviderTelemetry.recordFailure('nova-api');
         return this.createNovaPlayerEmbed(req);
       }
 
@@ -259,8 +265,11 @@ export class NovaProvider implements StreamProvider {
       const key = mediaInfo.data?.key ?? '';
 
       if (rawPlaylist.length === 0 || !key) {
+        ProviderTelemetry.recordFailure('nova-api');
         return this.createNovaPlayerEmbed(req);
       }
+
+      ProviderTelemetry.recordSuccess('nova-api');
 
       // 2. Extract playable tracks based on media type (Movie or TV season/episode)
       const { tracks } = extractTracks(rawPlaylist, req);
@@ -339,6 +348,7 @@ export class NovaProvider implements StreamProvider {
           'Playback is provided by NovaAPI. Availability and licensing are the responsibility of the provider operator.',
       };
     } catch {
+      ProviderTelemetry.recordFailure('nova-api');
       return this.createNovaPlayerEmbed(req);
     }
   }
@@ -378,7 +388,7 @@ export class NovaProvider implements StreamProvider {
 
   private async getJson<T>(url: string): Promise<T> {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(3_000) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(1_800) });
       if (!res.ok) {
         throw new Error(`NovaAPI returned HTTP ${res.status} (${res.statusText})`);
       }

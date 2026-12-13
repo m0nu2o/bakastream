@@ -84,27 +84,39 @@
 /* ── Inline Dropdown Variant (e.g. In Watchlist Shelf Manager) ───────── */
 .shelf-dropdown-wrap {
   position: relative;
-  display: inline-block;
+  display: block;
+  width: 100%;
 }
 
 .shelf-dropdown-trigger {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  font-size: 11.5px;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--text-primary);
-  background: var(--bg-tertiary, #181A24);
+  background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.18s ease;
 }
 
-.shelf-dropdown-trigger:hover {
-  background: var(--card-hover-bg, #1B1D28);
-  border-color: var(--accent);
+.shelf-dropdown-trigger:hover,
+.shelf-dropdown-trigger--open {
+  background: rgba(247, 0, 99, 0.08);
+  border-color: var(--accent, #F70063);
+}
+
+.shelf-dropdown-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
 }
 
 .shelf-dropdown-dot {
@@ -116,29 +128,37 @@
 
 .shelf-dropdown-chevron {
   opacity: 0.7;
+  transition: transform 0.18s ease;
+  flex-shrink: 0;
 }
 
-/* ── Popover Shelf Menu ──────────────────────────────────────────────── */
+.shelf-dropdown-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+/* ── Popover Shelf Menu (Portaled cleanly above all cards/scrollers) ── */
 .shelf-popover {
-  position: absolute;
-  min-width: 175px;
-  background: rgba(18, 19, 27, 0.96);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 12px;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  padding: 6px;
-  z-index: 50;
-  animation: shelfFadeIn 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  position: fixed;
+  width: 196px;
+  background: #12131e;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(247, 0, 99, 0.14);
+  padding: 7px;
+  z-index: 9999;
+  animation: shelfFadeIn 0.16s cubic-bezier(0.16, 1, 0.3, 1) forwards;
   pointer-events: auto;
 }
 
 :root[data-mode="light"] .shelf-popover,
 :root[data-theme="light"] .shelf-popover {
-  background: rgba(255, 255, 255, 0.98);
-  border-color: rgba(0, 0, 0, 0.12);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
+  background: #ffffff;
+  border-color: #cbd5e1;
+  box-shadow: 0 18px 40px rgba(15, 23, 42, 0.18);
+}
+
+.shelf-popover__check {
+  flex-shrink: 0;
 }
 
 @keyframes shelfFadeIn {

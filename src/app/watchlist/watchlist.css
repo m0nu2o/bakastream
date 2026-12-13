@@ -214,7 +214,7 @@
 
 .watchlist-card__shelf-bar {
   display: flex;
-  justify-content: center;
+  width: 100%;
   padding-top: 2px;
 }
 

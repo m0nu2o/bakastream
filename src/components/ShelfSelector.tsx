@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Bookmark,
-  BookmarkCheck,
   PlayCircle,
   Clock,
   CheckCircle2,
@@ -11,6 +11,7 @@ import {
   XCircle,
   Trash2,
   ChevronDown,
+  Check,
 } from 'lucide-react';
 import type { MediaSummary, WatchlistStatus } from '@/types';
 import { setMediaStatus } from '@/lib/storage';
@@ -77,28 +78,75 @@ export default function ShelfSelector({
   onStatusChange,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const currentStatus = useMediaStatus(content.type, content.id);
 
-  // Close when clicked outside or on Escape
+  const computeMenuPosition = useCallback(() => {
+    const anchor = containerRef.current;
+    if (!anchor) return;
+    const rect = anchor.getBoundingClientRect();
+    const menuWidth = 196;
+    const estHeight = 238;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    let left = variant === 'card-badge' ? rect.right - menuWidth : rect.left;
+    left = Math.max(8, Math.min(left, vw - menuWidth - 8));
+
+    const spaceBelow = vh - rect.bottom - 10;
+    const top =
+      spaceBelow >= estHeight || spaceBelow >= rect.top - 10
+        ? Math.min(vh - estHeight - 8, rect.bottom + 6)
+        : Math.max(8, rect.top - estHeight - 6);
+
+    setMenuPos({ top, left });
+  }, [variant]);
+
+  const toggleMenu = useCallback(
+    (e: React.MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!open) {
+        computeMenuPosition();
+        setOpen(true);
+      } else {
+        setOpen(false);
+      }
+    },
+    [computeMenuPosition, open]
+  );
+
+  // Close when clicked outside, scrolled, resized, or on Escape
   useEffect(() => {
     if (!open) return;
     const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(target) &&
+        (!popoverRef.current || !popoverRef.current.contains(target))
+      ) {
         setOpen(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false);
     };
+    const handleViewportChange = () => computeMenuPosition();
 
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('resize', handleViewportChange);
+    window.addEventListener('scroll', handleViewportChange, true);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('resize', handleViewportChange);
+      window.removeEventListener('scroll', handleViewportChange, true);
     };
-  }, [open]);
+  }, [open, computeMenuPosition]);
 
   const handleSelect = (status: WatchlistStatus | null, e: React.MouseEvent) => {
     e.preventDefault();
@@ -112,16 +160,60 @@ export default function ShelfSelector({
     e.preventDefault();
     e.stopPropagation();
     if (currentStatus) {
-      // Toggle menu instead of instant delete to avoid accidental deletion
-      setOpen(prev => !prev);
+      toggleMenu(e);
     } else {
-      // Default to "Plan to Watch"
       setMediaStatus(content, 'plan_to_watch');
       if (onStatusChange) onStatusChange('plan_to_watch');
     }
   };
 
   const activeOption = SHELF_OPTIONS.find(opt => opt.id === currentStatus);
+
+  const renderPopover = () => {
+    if (!open || !menuPos || typeof document === 'undefined') return null;
+    return createPortal(
+      <div
+        ref={popoverRef}
+        className="shelf-popover shelf-popover--portal"
+        role="menu"
+        style={{ top: menuPos.top, left: menuPos.left }}
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="shelf-popover__header">Move to Shelf</div>
+        <div className="shelf-popover__list">
+          {SHELF_OPTIONS.map(opt => {
+            const isSelected = currentStatus === opt.id;
+            const Icon = opt.icon;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                className={`shelf-popover__item ${isSelected ? 'shelf-popover__item--active' : ''}`}
+                onClick={e => handleSelect(opt.id, e)}
+              >
+                <Icon size={15} style={{ color: opt.color }} />
+                <span className="shelf-popover__item-label">{opt.label}</span>
+                {isSelected && (
+                  <Check size={13} className="shelf-popover__check" style={{ color: opt.color }} />
+                )}
+              </button>
+            );
+          })}
+          {currentStatus && (
+            <button
+              type="button"
+              className="shelf-popover__item shelf-popover__item--remove"
+              onClick={e => handleSelect(null, e)}
+            >
+              <Trash2 size={14} />
+              <span>Remove from Shelf</span>
+            </button>
+          )}
+        </div>
+      </div>,
+      document.body
+    );
+  };
 
   // 1. DETAIL PAGE BUTTON VARIANT
   if (variant === 'button') {
@@ -149,11 +241,7 @@ export default function ShelfSelector({
           <button
             type="button"
             className={`btn ${currentStatus ? 'btn--secondary' : 'btn--ghost'} shelf-selector-chevron-btn`}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setOpen(prev => !prev);
-            }}
+            onClick={toggleMenu}
             aria-expanded={open}
             aria-label="Select shelf status"
           >
@@ -161,39 +249,7 @@ export default function ShelfSelector({
           </button>
         </div>
 
-        {open && (
-          <div className="shelf-popover shelf-popover--button" role="menu">
-            <div className="shelf-popover__header">Move to Shelf</div>
-            <div className="shelf-popover__list">
-              {SHELF_OPTIONS.map(opt => {
-                const isSelected = currentStatus === opt.id;
-                const Icon = opt.icon;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={`shelf-popover__item ${isSelected ? 'shelf-popover__item--active' : ''}`}
-                    onClick={(e) => handleSelect(opt.id, e)}
-                  >
-                    <Icon size={16} style={{ color: opt.color }} />
-                    <span className="shelf-popover__item-label">{opt.label}</span>
-                    {isSelected && <span className="shelf-popover__dot" style={{ background: opt.color }} />}
-                  </button>
-                );
-              })}
-              {currentStatus && (
-                <button
-                  type="button"
-                  className="shelf-popover__item shelf-popover__item--remove"
-                  onClick={(e) => handleSelect(null, e)}
-                >
-                  <Trash2 size={16} />
-                  <span>Remove from Shelf</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
+        {renderPopover()}
       </div>
     );
   }
@@ -204,60 +260,30 @@ export default function ShelfSelector({
       <div className={`shelf-dropdown-wrap ${className}`} ref={containerRef}>
         <button
           type="button"
-          className="shelf-dropdown-trigger"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            setOpen(prev => !prev);
-          }}
+          className={`shelf-dropdown-trigger ${open ? 'shelf-dropdown-trigger--open' : ''}`}
+          onClick={toggleMenu}
           aria-expanded={open}
         >
-          {activeOption ? (
-            <>
-              <span className="shelf-dropdown-dot" style={{ background: activeOption.color }} />
-              <span>{activeOption.shortLabel}</span>
-            </>
-          ) : (
-            <>
-              <Bookmark size={13} />
-              <span>Move to Shelf</span>
-            </>
-          )}
-          <ChevronDown size={13} className="shelf-dropdown-chevron" />
+          <span className="shelf-dropdown-left">
+            {activeOption ? (
+              <>
+                <span className="shelf-dropdown-dot" style={{ background: activeOption.color }} />
+                <span>{activeOption.shortLabel}</span>
+              </>
+            ) : (
+              <>
+                <Bookmark size={13} />
+                <span>Move to Shelf</span>
+              </>
+            )}
+          </span>
+          <ChevronDown
+            size={13}
+            className={`shelf-dropdown-chevron ${open ? 'is-open' : ''}`}
+          />
         </button>
 
-        {open && (
-          <div className="shelf-popover shelf-popover--dropdown" role="menu">
-            <div className="shelf-popover__list">
-              {SHELF_OPTIONS.map(opt => {
-                const isSelected = currentStatus === opt.id;
-                const Icon = opt.icon;
-                return (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={`shelf-popover__item ${isSelected ? 'shelf-popover__item--active' : ''}`}
-                    onClick={(e) => handleSelect(opt.id, e)}
-                  >
-                    <Icon size={15} style={{ color: opt.color }} />
-                    <span className="shelf-popover__item-label">{opt.label}</span>
-                    {isSelected && <span className="shelf-popover__dot" style={{ background: opt.color }} />}
-                  </button>
-                );
-              })}
-              {currentStatus && (
-                <button
-                  type="button"
-                  className="shelf-popover__item shelf-popover__item--remove"
-                  onClick={(e) => handleSelect(null, e)}
-                >
-                  <Trash2 size={15} />
-                  <span>Remove from List</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
+        {renderPopover()}
       </div>
     );
   }
@@ -279,39 +305,7 @@ export default function ShelfSelector({
         )}
       </button>
 
-      {open && (
-        <div className="shelf-popover shelf-popover--card" role="menu">
-          <div className="shelf-popover__header">Select Shelf</div>
-          <div className="shelf-popover__list">
-            {SHELF_OPTIONS.map(opt => {
-              const isSelected = currentStatus === opt.id;
-              const Icon = opt.icon;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  className={`shelf-popover__item ${isSelected ? 'shelf-popover__item--active' : ''}`}
-                  onClick={(e) => handleSelect(opt.id, e)}
-                >
-                  <Icon size={14} style={{ color: opt.color }} />
-                  <span className="shelf-popover__item-label">{opt.label}</span>
-                  {isSelected && <span className="shelf-popover__dot" style={{ background: opt.color }} />}
-                </button>
-              );
-            })}
-            {currentStatus && (
-              <button
-                type="button"
-                className="shelf-popover__item shelf-popover__item--remove"
-                onClick={(e) => handleSelect(null, e)}
-              >
-                <Trash2 size={14} />
-                <span>Remove</span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+      {renderPopover()}
     </div>
   );
 }

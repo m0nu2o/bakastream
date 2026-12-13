@@ -42,7 +42,7 @@ interface Props {
   nextEpisodeHref?: string | null;
 }
 
-const DIRECT_PLAYER_SERVERS = new Set(['nova', 'nova-anime', 'vidrock', 'vidrock-anime']);
+const DIRECT_PLAYER_SERVERS = new Set(['nova', 'nova-anime']);
 
 interface DirectDiscoveryState {
   streams: DirectStreamOption[];
@@ -508,9 +508,23 @@ export default function WatchClient({
 
   if (loading) {
     return (
-      <div className="watch__stage watch__stage--loading">
-        <Loader2 size={40} className="watch__spinner" />
-        <p>Finding verified streams…</p>
+      <div className="watch__stage">
+        <div className="watch__stage--loading">
+          <Loader2 size={40} className="watch__spinner" />
+          <p>Finding verified streams…</p>
+        </div>
+        <LuminaServerDeck
+          servers={compatibleServers}
+          activeServerId={server}
+          onSelectServer={handleServerChange}
+          audioOptions={audioOptions}
+          selectedAudioKey={effectiveSelectedAudioKey}
+          onSelectAudioOption={handleSelectAudioOption}
+          discoveringAudio={!directDiscovery.done}
+          autoSwitch={autoSwitch}
+          onToggleAutoSwitch={handleToggleAutoSwitch}
+          switchBanner={switchBanner}
+        />
       </div>
     );
   }

@@ -458,10 +458,10 @@
   .hero__vertical-dots {
     display: none !important;
   }
-  /* On mobile, position slide controls at the top-right so they NEVER collide with action buttons! */
+  /* Position slide controls cleanly below the fixed navbar so they are 100% visible without overlapping content */
   .hero__arrows {
     position: absolute;
-    top: 1rem;
+    top: calc(var(--header-height, 64px) + 0.85rem);
     right: 1rem;
     bottom: auto;
     display: flex !important;
@@ -471,10 +471,10 @@
   .hero__arrow {
     width: 38px;
     height: 38px;
-    background: rgba(14, 14, 22, 0.78);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(14, 14, 22, 0.82);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
   }
   .hero__actions {
     gap: 10px;
