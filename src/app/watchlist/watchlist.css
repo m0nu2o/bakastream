@@ -324,3 +324,50 @@
   color: var(--danger);
   background: rgba(239, 68, 68, 0.12);
 }
+
+.watchlist-backup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.watchlist-backup__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.72rem;
+  border-radius: var(--radius-md, 10px);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.watchlist-backup__btn:hover {
+  border-color: var(--accent, #F70063);
+  color: var(--text-primary);
+}
+
+.watchlist-backup-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.85rem;
+  margin-bottom: 1rem;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #34d399;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.watchlist-backup-notice button {
+  color: inherit;
+  cursor: pointer;
+  font-size: 1.05rem;
+}

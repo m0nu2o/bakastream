@@ -21,6 +21,9 @@ import {
   ChevronRight,
   ChevronLeft,
   Zap,
+  FastForward,
+  Keyboard,
+  X,
 } from 'lucide-react';
 import type { PlaybackInfo } from '@/lib/providers/types';
 import type { DirectStreamOption } from '@/lib/player/directExtractor';
@@ -97,14 +100,19 @@ export default function VideoPlayer({
   const [error, setError] = useState<string | null>(null);
   const [hoverTime, setHoverTime] = useState<{ pct: number; time: number } | null>(null);
   const [dismissUpNext, setDismissUpNext] = useState(false);
+  const [dismissSkipIntro, setDismissSkipIntro] = useState(false);
+  const [upNextCountdown, setUpNextCountdown] = useState<number | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
-  // Keyboard navigation & Hold 2X Fast-Forward / double-tap state
+  // Keyboard navigation & Hold 2X Fast-Forward / double-tap / single-tap state
   const [hud, setHud] = useState<{ text: string; holding?: boolean } | null>(null);
   const hudTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isHoldingRef = useRef(false);
   const holdKeyRef = useRef<string | null>(null);
   const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTapRef = useRef<{ time: number; side: 'left' | 'right' } | null>(null);
+  const singleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchHandledAtRef = useRef(0);
 
   const showHud = useCallback((text: string, durationMs = 1100, holding = false) => {
     if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
@@ -121,6 +129,7 @@ export default function VideoPlayer({
     return () => {
       if (hudTimerRef.current) clearTimeout(hudTimerRef.current);
       if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
+      if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
     };
   }, []);
 
@@ -209,6 +218,8 @@ export default function VideoPlayer({
     setBuffering(true);
     setError(null);
     setDismissUpNext(false);
+    setDismissSkipIntro(false);
+    setUpNextCountdown(null);
     setLevels([]);
     setDetectedHeight(0);
     setEmbeddedAudio([]);
@@ -285,6 +296,14 @@ export default function VideoPlayer({
 
           setBuffering(false);
           video.play().catch(() => {});
+        });
+
+        hls.on(HlsCtor.Events.LEVEL_SWITCHED, (_evt, data) => {
+          if (destroyed) return;
+          const lvl = hls.levels[data.level];
+          if (lvl?.height && lvl.height > 0) {
+            setDetectedHeight(lvl.height);
+          }
         });
 
         hls.on(HlsCtor.Events.AUDIO_TRACKS_UPDATED, () => {
@@ -368,6 +387,13 @@ export default function VideoPlayer({
     setBuffering(false);
   }, [content.type, content.id, season, episode]);
 
+  const persistProgressNow = useCallback(() => {
+    const video = videoRef.current;
+    if (!video || !video.duration || video.currentTime < 3) return;
+    lastSaveRef.current = Date.now();
+    saveProgress(content.type, content.id, video.currentTime, video.duration, season, episode);
+  }, [content.type, content.id, season, episode]);
+
   const onTimeUpdate = useCallback(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -383,13 +409,34 @@ export default function VideoPlayer({
     }
   }, [content.type, content.id, season, episode]);
 
+  useEffect(() => {
+    return () => {
+      persistProgressNow();
+    };
+  }, [persistProgressNow]);
+
   const onEnded = useCallback(() => {
     setPlaying(false);
     clearProgress(content.type, content.id, season, episode);
     if (nextEpisodeHref) {
-      router.push(nextEpisodeHref);
+      setUpNextCountdown(8);
     }
-  }, [content.type, content.id, season, episode, nextEpisodeHref, router]);
+  }, [content.type, content.id, season, episode, nextEpisodeHref]);
+
+  useEffect(() => {
+    if (upNextCountdown === null) return;
+    if (upNextCountdown <= 0) {
+      if (nextEpisodeHref) {
+        router.push(nextEpisodeHref);
+      }
+      setUpNextCountdown(null);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setUpNextCountdown(c => (c !== null ? c - 1 : null));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [upNextCountdown, nextEpisodeHref, router]);
 
   /* ── Controls ──────────────────────────────────────────────────────── */
   const togglePlay = useCallback(() => {
@@ -563,7 +610,21 @@ export default function VideoPlayer({
 
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName?.match(/INPUT|TEXTAREA|SELECT/)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const key = e.key.toLowerCase();
+
+      if (e.key === '?' || (key === '/' && e.shiftKey)) {
+        e.preventDefault();
+        setShortcutsOpen(o => !o);
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        if (shortcutsOpen) setShortcutsOpen(false);
+        if (settingsOpen) setSettingsOpen(false);
+        if (upNextCountdown !== null) setUpNextCountdown(null);
+        return;
+      }
 
       if (isHoldingRef.current && holdKeyRef.current === key) {
         if (key === ' ' || key === 'arrowright') e.preventDefault();
@@ -686,6 +747,9 @@ export default function VideoPlayer({
     showHud,
     muted,
     playing,
+    shortcutsOpen,
+    settingsOpen,
+    upNextCountdown,
   ]);
 
   useEffect(() => {
@@ -697,10 +761,10 @@ export default function VideoPlayer({
   const wakeControls = useCallback(() => {
     setShowControls(true);
     if (hideTimer.current) clearTimeout(hideTimer.current);
-    if (playing && !settingsOpen) {
+    if (playing && !settingsOpen && !shortcutsOpen) {
       hideTimer.current = setTimeout(() => setShowControls(false), 3200);
     }
-  }, [playing, settingsOpen]);
+  }, [playing, settingsOpen, shortcutsOpen]);
 
   useEffect(() => {
     if (!playing) {
@@ -738,9 +802,13 @@ export default function VideoPlayer({
 
   const progressPct = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
   const bufferedPct = duration > 0 ? Math.min(100, (bufferedEnd / duration) * 100) : 0;
+  const isEpisodic = season !== undefined && season !== null;
+  const showSkipIntro =
+    isEpisodic && !dismissSkipIntro && duration > 180 && current >= 5 && current <= 145 && upNextCountdown === null;
   const showUpNextCard =
     Boolean(nextEpisodeHref) &&
     !dismissUpNext &&
+    upNextCountdown === null &&
     duration > 90 &&
     duration - current <= 25 &&
     duration - current > 0;
@@ -748,33 +816,61 @@ export default function VideoPlayer({
   return (
     <div
       ref={containerRef}
-      className={`videoplayer ${showControls || !playing || settingsOpen ? 'videoplayer--controls' : 'videoplayer--hidden'} ${playing ? 'videoplayer--playing' : 'videoplayer--paused'}`}
+      className={`videoplayer ${showControls || !playing || settingsOpen || shortcutsOpen ? 'videoplayer--controls' : 'videoplayer--hidden'} ${playing ? 'videoplayer--playing' : 'videoplayer--paused'}`}
       onMouseMove={wakeControls}
       onMouseEnter={wakeControls}
       onMouseLeave={() => {
-        if (playing && !settingsOpen) setShowControls(false);
+        if (playing && !settingsOpen && !shortcutsOpen) setShowControls(false);
       }}
       onTouchStart={e => {
-        wakeControls();
-        if ((e.target as HTMLElement).tagName !== 'VIDEO') return;
+        if ((e.target as HTMLElement).tagName !== 'VIDEO') {
+          wakeControls();
+          return;
+        }
+        touchHandledAtRef.current = Date.now();
         const rect = containerRef.current?.getBoundingClientRect();
-        if (!rect) return;
+        if (!rect) {
+          wakeControls();
+          return;
+        }
         const x = e.touches[0].clientX - rect.left;
-        const side = x < rect.width * 0.45 ? 'left' : x > rect.width * 0.55 ? 'right' : null;
-        if (!side) return;
+        const side = x < rect.width * 0.38 ? 'left' : x > rect.width * 0.62 ? 'right' : null;
         const now = Date.now();
-        if (lastTapRef.current && now - lastTapRef.current.time < 300 && lastTapRef.current.side === side) {
+        if (side && lastTapRef.current && now - lastTapRef.current.time < 300 && lastTapRef.current.side === side) {
+          if (singleTapTimerRef.current) {
+            clearTimeout(singleTapTimerRef.current);
+            singleTapTimerRef.current = null;
+          }
           seekBy(side === 'left' ? -10 : 10);
           showHud(side === 'left' ? '◀◀ -10s' : '▶▶ +10s');
           lastTapRef.current = null;
-        } else {
-          lastTapRef.current = { time: now, side };
+          return;
         }
+        lastTapRef.current = side ? { time: now, side } : null;
+        if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
+        singleTapTimerRef.current = setTimeout(() => {
+          singleTapTimerRef.current = null;
+          setShowControls(prev => {
+            const next = !prev;
+            if (hideTimer.current) clearTimeout(hideTimer.current);
+            if (next && playing && !settingsOpen) {
+              hideTimer.current = setTimeout(() => setShowControls(false), 3200);
+            }
+            return next;
+          });
+        }, 230);
       }}
       onDoubleClick={e => {
+        if (Date.now() - touchHandledAtRef.current < 650) return;
         if ((e.target as HTMLElement).tagName === 'VIDEO') toggleFullscreen();
       }}
       onClick={e => {
+        if (Date.now() - touchHandledAtRef.current < 650) {
+          if (settingsOpen && !(e.target as HTMLElement).closest('.videoplayer__settings')) {
+            setSettingsOpen(false);
+          }
+          return;
+        }
         if ((e.target as HTMLElement).tagName === 'VIDEO') togglePlay();
         if (settingsOpen && !(e.target as HTMLElement).closest('.videoplayer__settings')) {
           setSettingsOpen(false);
@@ -788,17 +884,27 @@ export default function VideoPlayer({
         preload="auto"
         crossOrigin="anonymous"
         onLoadedMetadata={handleLoadedMetadata}
+        onLoadedData={() => setBuffering(false)}
         onTimeUpdate={onTimeUpdate}
         onEnded={onEnded}
         onPlay={() => setPlaying(true)}
         onPause={() => {
           setPlaying(false);
           setBuffering(false);
+          persistProgressNow();
         }}
         onWaiting={() => setBuffering(true)}
         onCanPlay={() => setBuffering(false)}
-        onSeeked={() => setBuffering(false)}
+        onCanPlayThrough={() => setBuffering(false)}
+        onSeeked={() => {
+          setBuffering(false);
+          persistProgressNow();
+        }}
         onPlaying={() => setBuffering(false)}
+        onResize={e => {
+          const vh = e.currentTarget.videoHeight;
+          if (vh > 0) setDetectedHeight(vh);
+        }}
         onError={() => tryFailoverOrError('Video stream could not be loaded.')}
         onVolumeChange={() => {
           const v = videoRef.current;
@@ -823,7 +929,7 @@ export default function VideoPlayer({
       <div className="videoplayer__top">
         <div className="videoplayer__title-wrap">
           <span className="videoplayer__live-pill">
-            <Zap size={11} /> Instant HD
+            <Zap size={11} /> {currentQualityLabel === 'Auto' ? 'Instant HD' : currentQualityLabel}
           </span>
           <h2 className="videoplayer__title">
             {content.title}
@@ -832,12 +938,104 @@ export default function VideoPlayer({
               : ''}
           </h2>
         </div>
+
+        <button
+          type="button"
+          className="videoplayer__top-btn"
+          onClick={() => setShortcutsOpen(o => !o)}
+          aria-label="Keyboard shortcuts"
+          title="Keyboard shortcuts (?)"
+        >
+          <Keyboard size={15} />
+        </button>
       </div>
+
+      {/* Keyboard Shortcuts Help Overlay */}
+      {shortcutsOpen && (
+        <div className="videoplayer__shortcuts" role="dialog" aria-label="Keyboard shortcuts">
+          <div className="videoplayer__shortcuts-card">
+            <div className="videoplayer__shortcuts-head">
+              <h3>Player Shortcuts</h3>
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(false)}
+                className="videoplayer__shortcuts-close"
+                aria-label="Close shortcuts"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="videoplayer__shortcuts-grid">
+              <div><kbd>Space</kbd> / <kbd>K</kbd> <span>Play / Pause</span></div>
+              <div><kbd>Hold Space</kbd> / <kbd>→</kbd> <span>2× Speed</span></div>
+              <div><kbd>←</kbd> / <kbd>→</kbd> <span>Skip ±10s</span></div>
+              <div><kbd>↑</kbd> / <kbd>↓</kbd> <span>Volume ±10%</span></div>
+              <div><kbd>F</kbd> <span>Fullscreen</span></div>
+              <div><kbd>M</kbd> <span>Mute</span></div>
+              <div><kbd>C</kbd> <span>Subtitles</span></div>
+              <div><kbd>P</kbd> <span>Picture-in-Picture</span></div>
+              <div><kbd>0–9</kbd> <span>Jump 0%–90%</span></div>
+              <div><kbd>?</kbd> <span>Toggle this guide</span></div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Player HUD Toast */}
       {hud && (
         <div className={`player-hud-toast ${hud.holding ? 'player-hud-toast--holding' : ''}`}>
           <span>{hud.text}</span>
+        </div>
+      )}
+
+      {/* Skip Intro Pill */}
+      {showSkipIntro && (
+        <button
+          type="button"
+          className="videoplayer__skip-intro"
+          onClick={() => {
+            seekBy(85);
+            setDismissSkipIntro(true);
+            showHud('Skipped Intro +85s');
+          }}
+        >
+          <FastForward size={14} />
+          <span>Skip Intro</span>
+        </button>
+      )}
+
+      {/* End-of-Episode Countdown Card */}
+      {upNextCountdown !== null && nextEpisodeHref && (
+        <div className="videoplayer__countdown-card" role="dialog" aria-label="Next Episode Countdown">
+          <p className="videoplayer__countdown-eyebrow">Up Next in {upNextCountdown}s</p>
+          <p className="videoplayer__countdown-title">
+            {content.title} · S{season} E{(episode ?? 1) + 1}
+          </p>
+          <div className="videoplayer__countdown-bar">
+            <div
+              className="videoplayer__countdown-fill"
+              style={{ width: `${(upNextCountdown / 8) * 100}%` }}
+            />
+          </div>
+          <div className="videoplayer__countdown-actions">
+            <button
+              type="button"
+              className="videoplayer__countdown-play"
+              onClick={() => {
+                setUpNextCountdown(null);
+                router.push(nextEpisodeHref);
+              }}
+            >
+              <Play size={14} fill="currentColor" /> Play Now
+            </button>
+            <button
+              type="button"
+              className="videoplayer__countdown-cancel"
+              onClick={() => setUpNextCountdown(null)}
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       )}
 
@@ -912,6 +1110,7 @@ export default function VideoPlayer({
           <div className="videoplayer__seek-track">
             <div className="videoplayer__seek-buf" style={{ width: `${bufferedPct}%` }} />
             <div className="videoplayer__seek-fill" style={{ width: `${progressPct}%` }} />
+            <div className="videoplayer__seek-thumb" style={{ left: `${progressPct}%` }} />
           </div>
           <input
             type="range"
@@ -1133,19 +1332,20 @@ export default function VideoPlayer({
                             ))}
                           </>
                         ) : sameLangMirrors.length > 1 && onSelectMirror ? (
-                          sameLangMirrors.map(m => (
+                          sameLangMirrors.map((m, idx) => (
                             <button
                               type="button"
                               key={m.id}
                               className={`videoplayer__menu-item ${native?.url === m.url ? 'is-active' : ''}`}
                               onClick={() => {
-                                showHud(`⚡ ${m.quality ?? 'HD'} · ${m.id}`);
+                                const qLabel = m.quality ?? (detectedHeight > 0 ? `${detectedHeight}p` : 'HD');
+                                showHud(`⚡ ${qLabel} · Mirror ${idx + 1}`);
                                 onSelectMirror(m);
                                 setSettingsOpen(false);
                               }}
                             >
-                              {m.quality ?? (detectedHeight > 0 ? `${detectedHeight}p` : 'HD')} ·{' '}
-                              {m.id}
+                              {m.quality ?? (detectedHeight > 0 ? `${detectedHeight}p` : 'HD')} · Mirror{' '}
+                              {idx + 1}
                             </button>
                           ))
                         ) : (

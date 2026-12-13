@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   Bookmark,
@@ -16,6 +16,8 @@ import {
   Filter,
   Layers,
   ArrowUpDown,
+  Download,
+  Upload,
 } from 'lucide-react';
 import MediaCard from '@/components/MediaCard';
 import ShelfSelector from '@/components/ShelfSelector';
@@ -26,7 +28,12 @@ import {
   useHistory,
   useWatchlistCounts,
 } from '@/hooks/useStoredCollection';
-import { removeFromHistory, type HistoryEntry } from '@/lib/storage';
+import {
+  removeFromHistory,
+  exportLibraryPayload,
+  importLibraryPayload,
+  type HistoryEntry,
+} from '@/lib/storage';
 import type { WatchlistStatus, WatchlistItem } from '@/types';
 import './watchlist.css';
 
@@ -37,6 +44,34 @@ export default function WatchlistPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [mediaTypeFilter, setMediaTypeFilter] = useState<'all' | 'movie' | 'tv'>('all');
   const [sortBy, setSortBy] = useState<'recent' | 'rating' | 'az'>('recent');
+  const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleExport = () => {
+    const json = exportLibraryPayload();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bakastream-library-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setBackupNotice('Library backup downloaded.');
+  };
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const { watchlistCount, historyCount } = importLibraryPayload(text);
+      setBackupNotice(`Imported ${watchlistCount} saved titles and ${historyCount} history entries.`);
+    } catch {
+      setBackupNotice('Could not read backup file. Please choose a valid BakaStream JSON export.');
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   const watchlistItems = useWatchlist();
   const historyItems = useHistory();
@@ -161,8 +196,43 @@ export default function WatchlistPage() {
               />
             </div>
           )}
+
+          <div className="watchlist-backup">
+            <button
+              type="button"
+              className="watchlist-backup__btn"
+              onClick={handleExport}
+              title="Export watchlist and watch history as JSON"
+            >
+              <Download size={14} /> Export
+            </button>
+            <button
+              type="button"
+              className="watchlist-backup__btn"
+              onClick={() => fileInputRef.current?.click()}
+              title="Import watchlist backup JSON"
+            >
+              <Upload size={14} /> Import
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={handleImportFile}
+            />
+          </div>
         </div>
       </header>
+
+      {backupNotice && (
+        <div className="watchlist-backup-notice" role="status">
+          <span>{backupNotice}</span>
+          <button type="button" onClick={() => setBackupNotice(null)} aria-label="Dismiss notice">
+            ×
+          </button>
+        </div>
+      )}
 
       {/* ── SHELF TABS NAVIGATION ── */}
       <nav className="watchlist-tabs-nav" aria-label="Library shelves">

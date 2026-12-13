@@ -19,6 +19,12 @@ import {
 } from '@/lib/player/directExtractor';
 import { normalizeLanguage } from '@/lib/languages';
 import {
+  getPreferredAudioLanguage,
+  setPreferredAudioLanguage,
+  getAutoSwitchPreference,
+  setAutoSwitchPreference,
+} from '@/lib/storage';
+import {
   getLuminaServers,
   getNextFallbackServer,
   ProviderTelemetry,
@@ -273,9 +279,19 @@ export default function WatchClient({
   );
 
   useEffect(() => {
+    const savedPref = getPreferredAudioLanguage();
+    const savedAuto = getAutoSwitchPreference();
+    setAutoSwitch(savedAuto);
+    const effectivePref =
+      savedPref ?? (content.originalLanguage === 'hi' ? 'hindi' : undefined);
+    if (effectivePref) {
+      requestedLang.current = effectivePref;
+      setLanguage(effectivePref);
+    }
     setDirectDiscovery({ streams: [], availableLanguages: [], subtitles: [], done: false });
     setActiveDirectStream(null);
     load({
+      language: effectivePref,
       reuseDiscovery: undefined,
       skipDirectCheck: false,
     });
@@ -400,10 +416,19 @@ export default function WatchClient({
     [directDiscovery, findBestDirectStream, language, load, subOrDub]
   );
 
+  const handleToggleAutoSwitch = useCallback(() => {
+    setAutoSwitch(prev => {
+      const next = !prev;
+      setAutoSwitchPreference(next);
+      return next;
+    });
+  }, []);
+
   const handleSelectAudioOption = useCallback(
     (option: AudioLanguageOption) => {
       setLanguage(option.key);
       requestedLang.current = option.key;
+      setPreferredAudioLanguage(option.key);
 
       // 1. Verified direct stream available for this language -> play in fast cinema player,
       // auto-switching server if currently on an embed-only server!
@@ -552,7 +577,7 @@ export default function WatchClient({
           onSelectAudioOption={handleSelectAudioOption}
           discoveringAudio={!directDiscovery.done}
           autoSwitch={autoSwitch}
-          onToggleAutoSwitch={() => setAutoSwitch(prev => !prev)}
+          onToggleAutoSwitch={handleToggleAutoSwitch}
           switchBanner={switchBanner}
         />
       </div>
@@ -583,7 +608,7 @@ export default function WatchClient({
           onSelectAudioOption={handleSelectAudioOption}
           discoveringAudio={!directDiscovery.done}
           autoSwitch={autoSwitch}
-          onToggleAutoSwitch={() => setAutoSwitch(prev => !prev)}
+          onToggleAutoSwitch={handleToggleAutoSwitch}
           switchBanner={switchBanner}
         />
       </div>
@@ -603,7 +628,7 @@ export default function WatchClient({
         compatibleServers={compatibleServers}
         mediaCategory={mediaCategory}
         autoSwitch={autoSwitch}
-        onToggleAutoSwitch={() => setAutoSwitch(prev => !prev)}
+        onToggleAutoSwitch={handleToggleAutoSwitch}
         onServerChange={handleServerChange}
         audioOptions={audioOptions}
         selectedAudioKey={effectiveSelectedAudioKey}
@@ -637,7 +662,7 @@ export default function WatchClient({
         onSelectAudioOption={handleSelectAudioOption}
         discoveringAudio={!directDiscovery.done}
         autoSwitch={autoSwitch}
-        onToggleAutoSwitch={() => setAutoSwitch(prev => !prev)}
+        onToggleAutoSwitch={handleToggleAutoSwitch}
         switchBanner={switchBanner}
       />
     </div>
@@ -1095,19 +1120,21 @@ function EmbedStage({
         </div>
       )}
 
-      <div className="watch__toolbar">
-        <div className="watch__active-server-pill">
-          <span className="watch__server-dot" />
-          <span>
-            Streaming on: <strong>{activeServerObj?.name ?? activeServer}</strong>
-          </span>
-        </div>
-
-        {isHindiOriginal && (
-          <div className="watch__shield-badge" title="Original Hindi language content">
-            🇮🇳 Hindi Original
+      <div className="watch__toolbar watch__toolbar--compact">
+        <div className="watch__toolbar-left">
+          <div className="watch__active-server-pill">
+            <span className="watch__server-dot" />
+            <span>
+              <strong>{activeServerObj?.name ?? activeServer}</strong>
+            </span>
           </div>
-        )}
+
+          {isHindiOriginal && (
+            <div className="watch__shield-badge" title="Original Hindi language content">
+              🇮🇳 Hindi
+            </div>
+          )}
+        </div>
 
         <button
           type="button"
@@ -1119,12 +1146,12 @@ function EmbedStage({
           {isFullscreen || isPseudoLandscape ? (
             <>
               <Minimize size={14} className="watch__landscape-icon" />
-              <span>Exit Landscape</span>
+              <span>Exit</span>
             </>
           ) : (
             <>
               <Smartphone size={14} className="watch__landscape-icon" />
-              <span>Landscape / Fullscreen</span>
+              <span>Fullscreen</span>
             </>
           )}
         </button>

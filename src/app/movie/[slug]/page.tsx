@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { Play, Star, Calendar, Clock, ExternalLink } from 'lucide-react';
+import { Play, Star, Calendar, Clock } from 'lucide-react';
 import StateView from '@/components/StateView';
 import MediaRow from '@/components/MediaRow';
 import WatchlistButton from '@/components/WatchlistButton';
 import DetailLanguages from '@/components/DetailLanguages';
+import TrailerModalButton from '@/components/TrailerModalButton';
 import { getMovieDetails, isTMDBConfigured } from '@/lib/tmdb/server';
 import { posterUrl, backdropUrl, profileUrl } from '@/lib/tmdb/image';
 import { watchMovieUrl, parseIdFromSlug } from '@/utils/slug';
@@ -149,14 +150,7 @@ export default async function MoviePage({ params }: PageProps) {
                 <Play size={18} fill="currentColor" /> Watch now
               </Link>
               {movie.trailerKey && (
-                <a
-                  href={`https://www.youtube.com/watch?v=${movie.trailerKey}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn--secondary"
-                >
-                  Trailer <ExternalLink size={14} />
-                </a>
+                <TrailerModalButton trailerKey={movie.trailerKey} title={movie.title} />
               )}
               <WatchlistButton content={{ ...movie }} />
             </div>

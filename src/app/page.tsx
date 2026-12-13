@@ -3,6 +3,7 @@ import Link from 'next/link';
 import './home.css';
 import Hero from '@/components/Hero';
 import TrendingShowcase from '@/components/TrendingShowcase';
+import ContinueWatchingRow from '@/components/ContinueWatchingRow';
 import WatchingBanner from '@/components/WatchingBanner';
 import CatalogSection from '@/components/CatalogSection';
 import GenreSpotlight from '@/components/GenreSpotlight';
@@ -83,6 +84,9 @@ async function HomeContent() {
         recentItems={data.recentlyAdded}
         genres={data.genres}
       />
+
+      {/* ── 2B. CONTINUE WATCHING ROW (CLIENT HISTORY WITH LIVE PROGRESS) ── */}
+      <ContinueWatchingRow />
 
       {/* ── 3. DYNAMIC CONTINUE WATCHING / SPOTLIGHT BANNER ── */}
       {spotlightItem && <WatchingBanner item={spotlightItem} />}

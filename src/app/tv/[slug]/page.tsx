@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
-import { Play, Star, Calendar, ExternalLink } from 'lucide-react';
+import { Play, Star, Calendar } from 'lucide-react';
 import StateView from '@/components/StateView';
 import MediaRow from '@/components/MediaRow';
 import WatchlistButton from '@/components/WatchlistButton';
 import DetailLanguages from '@/components/DetailLanguages';
+import TrailerModalButton from '@/components/TrailerModalButton';
 import { getTVDetails, isTMDBConfigured } from '@/lib/tmdb/server';
 import { posterUrl, backdropUrl, profileUrl } from '@/lib/tmdb/image';
 import { watchTVUrl, parseIdFromSlug } from '@/utils/slug';
@@ -153,14 +154,7 @@ export default async function TVPage({ params }: PageProps) {
                 <Play size={18} fill="currentColor" /> Watch S1 E1
               </Link>
               {show.trailerKey && (
-                <a
-                  href={`https://www.youtube.com/watch?v=${show.trailerKey}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn--secondary"
-                >
-                  Trailer <ExternalLink size={14} />
-                </a>
+                <TrailerModalButton trailerKey={show.trailerKey} title={show.title} />
               )}
               <WatchlistButton content={{ ...show }} />
             </div>

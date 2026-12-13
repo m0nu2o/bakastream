@@ -13,6 +13,8 @@ import type { MediaSummary, MediaType, WatchlistStatus, WatchlistItem } from '@/
 const WATCHLIST_KEY = 'bakastream:watchlist';
 const HISTORY_KEY = 'bakastream:history';
 const PROGRESS_KEY_PREFIX = 'bakastream:progress';
+const PREF_LANG_KEY = 'bakastream:pref_lang';
+const PREF_AUTOSWITCH_KEY = 'bakastream:pref_autoswitch';
 
 /* ── External store plumbing ───────────────────────────────────────────── */
 
@@ -240,11 +242,29 @@ export function saveProgress(
   season?: number | null,
   episode?: number | null
 ): void {
+  const cleanSeconds = Math.floor(seconds);
+  const cleanDuration = duration ? Math.floor(duration) : null;
   writeRaw(progressKey(type, id, season, episode), {
-    seconds: Math.floor(seconds),
-    duration: duration ? Math.floor(duration) : null,
+    seconds: cleanSeconds,
+    duration: cleanDuration,
     updatedAt: Date.now(),
   } satisfies ProgressRecord);
+
+  // Keep matching Continue Watching entry synchronized with live timestamps
+  const list = getHistory();
+  const idx = list.findIndex(h => h.type === type && h.id === id);
+  if (idx >= 0) {
+    const updated = [...list];
+    updated[idx] = {
+      ...updated[idx],
+      progressSeconds: cleanSeconds,
+      durationSeconds: cleanDuration ?? updated[idx].durationSeconds,
+      season: season ?? updated[idx].season,
+      episode: episode ?? updated[idx].episode,
+      watchedAt: Date.now(),
+    };
+    writeRaw(HISTORY_KEY, updated);
+  }
 }
 
 export function clearProgress(
@@ -260,6 +280,112 @@ export function clearProgress(
   } catch {
     // non-fatal
   }
+}
+
+/* ── Player Preferences & Library Backup ──────────────────────────────── */
+
+export function getPreferredAudioLanguage(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(PREF_LANG_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setPreferredAudioLanguage(langKey: string): void {
+  if (typeof window === 'undefined' || !langKey || langKey === 'original') return;
+  try {
+    window.localStorage.setItem(PREF_LANG_KEY, langKey);
+  } catch {
+    // non-fatal
+  }
+}
+
+export function getAutoSwitchPreference(): boolean {
+  if (typeof window === 'undefined') return true;
+  try {
+    const val = window.localStorage.getItem(PREF_AUTOSWITCH_KEY);
+    return val === null ? true : val !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function setAutoSwitchPreference(enabled: boolean): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(PREF_AUTOSWITCH_KEY, String(enabled));
+  } catch {
+    // non-fatal
+  }
+}
+
+export function exportLibraryPayload(): string {
+  return JSON.stringify(
+    {
+      app: 'BakaStream',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      watchlist: getWatchlist(),
+      history: getHistory(),
+    },
+    null,
+    2
+  );
+}
+
+export function importLibraryPayload(raw: string): { watchlistCount: number; historyCount: number } {
+  const parsed = JSON.parse(raw) as {
+    watchlist?: unknown;
+    history?: unknown;
+  };
+  if (!parsed || typeof parsed !== 'object') {
+    throw new Error('Invalid backup format.');
+  }
+
+  let watchlistCount = 0;
+  let historyCount = 0;
+
+  if (Array.isArray(parsed.watchlist)) {
+    const existing = getWatchlist();
+    const seen = new Set(existing.map(i => `${i.type}-${i.id}`));
+    const valid = parsed.watchlist.filter(
+      (i): i is WatchlistItem =>
+        Boolean(i && typeof i === 'object' && typeof i.id === 'number' && (i.type === 'movie' || i.type === 'tv'))
+    );
+    const merged = [...existing];
+    for (const item of valid) {
+      const k = `${item.type}-${item.id}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        merged.push({ ...item, status: item.status || 'plan_to_watch' });
+        watchlistCount++;
+      }
+    }
+    writeRaw(WATCHLIST_KEY, merged.slice(0, 300));
+  }
+
+  if (Array.isArray(parsed.history)) {
+    const existing = getHistory();
+    const seen = new Set(existing.map(i => `${i.type}-${i.id}`));
+    const valid = parsed.history.filter(
+      (i): i is HistoryEntry =>
+        Boolean(i && typeof i === 'object' && typeof i.id === 'number' && (i.type === 'movie' || i.type === 'tv'))
+    );
+    const merged = [...existing];
+    for (const item of valid) {
+      const k = `${item.type}-${item.id}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        merged.push(item);
+        historyCount++;
+      }
+    }
+    writeRaw(HISTORY_KEY, merged.slice(0, 100));
+  }
+
+  return { watchlistCount, historyCount };
 }
 
 /* ── Raw writers (mutation + notify) ───────────────────────────────────── */
