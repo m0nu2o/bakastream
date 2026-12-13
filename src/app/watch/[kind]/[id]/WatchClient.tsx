@@ -211,7 +211,7 @@ export default function WatchClient({
         if (!hasDirect && isDirectSelected) {
           setActiveDirectStream(null);
           if (autoSwitch) {
-            const fallbackServerId = isAnimeGenre ? 'vidsrc-pm-anime' : 'vidsrc-pm';
+            const fallbackServerId = isAnimeGenre ? 'nextgen-anime' : 'vidsrc-pm';
             const fallbackObj = compatibleServers.find(s => s.id === fallbackServerId);
             const fallbackInfo = await resolveStream({
               type: content.type,
@@ -332,8 +332,8 @@ export default function WatchClient({
           label: 'Japanese (SUB)',
           nativeLabel: '日本語',
           flag: '🇯🇵',
-          sourceNote: 'VidLink Anime',
-          targetServerId: 'vidlink-anime',
+          sourceNote: 'NextGen Anime',
+          targetServerId: 'nextgen-anime',
         });
       }
       if (!hasKey('english')) {
@@ -342,8 +342,8 @@ export default function WatchClient({
           label: 'English (DUB)',
           nativeLabel: 'English',
           flag: '🇺🇸',
-          sourceNote: 'VidLink Anime',
-          targetServerId: 'vidlink-anime',
+          sourceNote: 'NextGen Anime',
+          targetServerId: 'nextgen-anime',
         });
       }
       return opts;
@@ -618,7 +618,7 @@ export default function WatchClient({
             'No configured provider could supply playback for this title. Please try another streaming server.'
           }
           actionLabel="Try another server"
-          onRetry={() => handleServerChange(isAnime ? 'vidlink-anime' : 'vidsrc-pm')}
+          onRetry={() => handleServerChange(isAnime ? 'nextgen-anime' : 'vidsrc-pm')}
         />
         <LuminaServerDeck
           servers={compatibleServers}
@@ -1085,7 +1085,7 @@ function EmbedStage({
           onRetry={() => {
             triedServersRef.current = [];
             setFailed(false);
-            onServerChange(isAnime ? 'vidlink-anime' : 'vidsrc-pm');
+            onServerChange(isAnime ? 'nextgen-anime' : 'vidsrc-pm');
           }}
         />
         <LuminaServerDeck

@@ -73,7 +73,7 @@ function buildShieldPolyfill(serverKey: string, targetOrigin: string, realPath: 
     });
   } catch (e) {}
 
-  function rewriteUrl(u) {
+  function rewriteUrl(u, isScript) {
     if (typeof u !== 'string') return u;
     var selfOrigin = location.origin;
     if (u.indexOf(selfOrigin + '/api/embed-shield/') === 0) return u;
@@ -93,6 +93,17 @@ function buildShieldPolyfill(serverKey: string, targetOrigin: string, realPath: 
     if (
       u.indexOf('https://yamaexchange.com/') === 0 ||
       u.indexOf('https://adsco.re/') === 0 ||
+      u.indexOf('https://umommy.cyou/') === 0 ||
+      u.indexOf('vinnyvower.cfd') !== -1 ||
+      u.indexOf('potenceblebsyuans.cfd') !== -1 ||
+      u.indexOf('crinelalundum.click') !== -1 ||
+      u.indexOf('twiddlysansars.com') !== -1 ||
+      u.indexOf('rtmark.net') !== -1 ||
+      u.indexOf('luugy.com') !== -1 ||
+      u.indexOf('rushloiters.qpon') !== -1 ||
+      u.indexOf('alchemmauls.com') !== -1 ||
+      u.indexOf('animemediasolutions.bond') !== -1 ||
+      u.indexOf('animearbsolutions.bond') !== -1 ||
       u.indexOf('histats.com') !== -1 ||
       u.indexOf('/sandbox.php') !== -1 ||
       u.indexOf('/ad_beacon.php') !== -1
@@ -115,6 +126,16 @@ function buildShieldPolyfill(serverKey: string, targetOrigin: string, realPath: 
       return PREFIX + rel;
     }
     if (u.charAt(0) === '/' && u.charAt(1) !== '/') return PREFIX + u;
+    if (
+      isScript &&
+      SERVER_KEY === 'vidzee' &&
+      (u.indexOf('http://') === 0 || u.indexOf('https://') === 0 || u.indexOf('//') === 0) &&
+      u.indexOf('://vidzee') === -1 &&
+      u.indexOf('cloudflareinsights.com') === -1 &&
+      u.indexOf('jsdelivr.net') === -1
+    ) {
+      return 'data:text/javascript,';
+    }
     return u;
   }
 
@@ -125,7 +146,7 @@ function buildShieldPolyfill(serverKey: string, targetOrigin: string, realPath: 
       Object.defineProperty(HTMLScriptElement.prototype, 'src', {
         configurable: true,
         get: function() { return scriptDesc.get.call(this); },
-        set: function(v) { return scriptDesc.set.call(this, rewriteUrl(v)); }
+        set: function(v) { return scriptDesc.set.call(this, rewriteUrl(v, true)); }
       });
     }
     var linkDesc = Object.getOwnPropertyDescriptor(HTMLLinkElement.prototype, 'href');
@@ -149,10 +170,11 @@ function buildShieldPolyfill(serverKey: string, targetOrigin: string, realPath: 
       function check() {
         if (el.isConnected && el.parentNode) {
           try {
-            if (typeof el.onload === 'function') el.onload();
-          } catch (e) {}
-          try {
-            el.dispatchEvent(new Event('load'));
+            if (typeof el.onload === 'function') {
+              el.onload.call(el, new Event('load'));
+            } else {
+              el.dispatchEvent(new Event('load'));
+            }
           } catch (e) {}
         } else if (tries++ < 20) {
           requestAnimationFrame(check);
@@ -163,7 +185,7 @@ function buildShieldPolyfill(serverKey: string, targetOrigin: string, realPath: 
     var origSetAttr = Element.prototype.setAttribute;
     Element.prototype.setAttribute = function(k, v) {
       if ((k === 'src' || k === 'href') && typeof v === 'string' && this.tagName !== 'A') {
-        v = rewriteUrl(v);
+        v = rewriteUrl(v, this.tagName === 'SCRIPT');
       }
       if (k === 'data' && this.tagName === 'OBJECT' && typeof v === 'string' && v.indexOf('application/pdf') !== -1) {
         notifyPdfLoaded(this);
@@ -241,12 +263,11 @@ function rewriteEmbedHtml(html: string, serverKey: string, targetOrigin: string,
 
   // Strip known ad/anti-adblock/sandbox-detector scripts & floating banners
   out = out.replace(/<!--ADB_START-->[\s\S]*?<!--ADB_END-->/gi, '');
+  const prefix = `/api/embed-shield/${serverKey}`;
   if (serverKey === 'vidzee') {
-    // Keep exact script tag count so React 19 full-document hydration never mismatches
-    out = out.replace(
-      /<script([^>]*?)src="https:\/\/umommy\.cyou[^"]*"([^>]*)><\/script>/gi,
-      '<script$1src="data:text/javascript,"$2></script>'
-    );
+    // Keep exact React 19 <head>/<body> structure intact so hydration never mismatches (#418)
+    out = out.replace(/https:\/\/umommy\.cyou\/api\/script\.js/g, `${prefix}/__noop.js`);
+    out = out.replace(/(["'])\/(assets\/|favicon\.svg)/g, `$1${prefix}/$2`);
   }
   out = out.replace(
     /<script[^>]*?(\/sbx\.js|\/adcheck\.js|\/lib\/aclib\.js|poringasitia|tagivi|alchemmauls|disable-devtool|histats\.com|whos\.amung\.us|mc\.yandex|googletagmanager|clarity\.ms|umommy|sd559908|llvpn\.com)[^>]*>[\s\S]*?<\/script>/gi,
@@ -267,7 +288,6 @@ function rewriteEmbedHtml(html: string, serverKey: string, targetOrigin: string,
   out = out.replace(/var SB\s*=\s*sandboxVerdict\(\);/g, "var SB='clean';");
   out = out.replace(/sandboxVerdict\(\)/g, "'clean'");
 
-  const prefix = `/api/embed-shield/${serverKey}`;
   out = out.replace(/<base\s+href="\/(?!\/|api\/embed-shield\/)([^"]*)"/gi, `<base href="${prefix}/$1"`);
   out = out.replace(/https:\/\/vidsrc\.buzz\//g, '/api/embed-shield/vidsrc-buzz/');
   out = out.replace(/https:\/\/videm\.buzz\//g, '/api/embed-shield/videm-buzz/');
@@ -306,8 +326,17 @@ async function handleProxy(
     joined === '/api/venus' ||
     joined === '/ad_beacon.php' ||
     joined === '/sandbox.php' ||
-    (server === 'vidzee' && /\/assets\/Ads-[^/]+\.js$/i.test(joined))
+    joined === '/__noop.js'
   ) {
+    if (joined === '/__noop.js') {
+      return new NextResponse('/* shielded */', {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'public, max-age=86400, s-maxage=86400',
+        },
+      });
+    }
     if (joined.endsWith('.js')) {
       return new NextResponse('export function A(){return null;}export function E(){return null;}', {
         status: 200,
@@ -378,7 +407,7 @@ async function handleProxy(
       /\.(js|css|woff2?|png|svg|ico)$/i.test(joined);
 
     const cacheControl = isStaticAsset
-      ? 'public, max-age=300, must-revalidate'
+      ? 'public, max-age=60, must-revalidate'
       : 'no-store';
 
     if (ct.includes('text/html')) {
@@ -399,6 +428,21 @@ async function handleProxy(
       js = js.replace(/(["'`])\/(assets|_next)\//g, `$1/api/embed-shield/${server}/$2/`);
       js = js.replace(/https:\/\/themoviedb\.vidsrc\.su/g, `/api/embed-shield/${server}/__tm`);
       js = js.replace(/https:\/\/core\.vidzee\.wtf/g, `/api/embed-shield/${server}/__core`);
+      if (server === 'vidzee') {
+        js = js.replace(/https:\/\/umommy\.cyou\/api\/script\.js/g, `/api/embed-shield/${server}/__noop.js`);
+        js = js.replace(/(["'`])\/favicon\.svg/g, `$1/api/embed-shield/${server}/favicon.svg`);
+        js = js.replace(/twiddlysansars\.com/g, 'blocked.invalid');
+        // Bypass TanStack Start full-document React #418 hydration mismatch inside proxied <iframe sandbox>
+        // by unwrapping the <html>/<head>/<body> shell and mounting cleanly into #vz-root.
+        js = js.replace(
+          /function (\w+)\(\{children:(\w+)\}\)\{return \w+\.jsxs\("html",\{lang:"en",children:\[[\s\S]{0,160}?\)\]\}\)\]\}\)\}/,
+          'function $1({children:$2}){return $2}'
+        );
+        js = js.replace(
+          /(\w+)\.hydrateRoot\(document,/g,
+          "document.body.innerHTML='<div id=\"vz-root\"></div>',$1.createRoot(document.getElementById('vz-root')).render("
+        );
+      }
       if (server === 'vidsrc-su') {
         js = js.replace(
           /return`https:\/\/themoviedb\.\$\{t\[t\.length-2\]\}\.\$\{t\[t\.length-1\]\}\/api\/tmdb`/g,

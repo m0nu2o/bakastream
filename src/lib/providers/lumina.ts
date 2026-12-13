@@ -82,7 +82,7 @@ export const LUMINA_SERVERS: LuminaServerConfig[] = [
     features: ['0 Popups', 'Strict Sandbox', 'Auto-Play'],
     getPlaybackUrl: ({ type, id, season, episode }) => {
       if (type === 'tv' || season !== undefined) {
-        return `https://vidsrc.pm/embed/tv/${id}/${season || 1}/${episode || 1}`;
+        return `https://vidsrc.pm/embed/tv/${id}/${season ?? 1}/${episode ?? 1}`;
       }
       return `https://vidsrc.pm/embed/movie/${id}`;
     },
@@ -104,16 +104,60 @@ export const LUMINA_SERVERS: LuminaServerConfig[] = [
     features: ['Multi-Audio', '1080p HLS', 'Hindi Audio'],
     getPlaybackUrl: ({ type, id, season, episode }) => {
       if (type === 'tv' || season !== undefined) {
-        return `/api/embed-shield/vidlink/tv/${id}/${season || 1}/${episode || 1}?autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+        return `/api/embed-shield/vidlink/tv/${id}/${season ?? 1}/${episode ?? 1}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
       }
-      return `/api/embed-shield/vidlink/movie/${id}?autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+      return `/api/embed-shield/vidlink/movie/${id}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+    },
+  },
+  {
+    id: 'vidlink',
+    name: 'VidLink Pro 4K',
+    category: 'fast',
+    serverIndex: 3,
+    quality: '4K Multi-Lang',
+    badge: '⚡',
+    supportsMovie: true,
+    supportsTV: true,
+    supportsAnime: false,
+    supportsEnglishDub: true,
+    supportsHindiDub: true,
+    supportsSandbox: true,
+    description: 'Biggest global library (100K+ Movies, 70K+ Shows) with multi-language audio, captions & strict sandbox bypass.',
+    features: ['100K+ Catalog', 'Multi-Audio', 'Strict Sandbox'],
+    getPlaybackUrl: ({ type, id, season, episode }) => {
+      if (type === 'tv' || season !== undefined) {
+        return `/api/embed-shield/vidlink/tv/${id}/${season ?? 1}/${episode ?? 1}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+      }
+      return `/api/embed-shield/vidlink/movie/${id}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+    },
+  },
+  {
+    id: 'vidzee',
+    name: 'VidZee Multi-Audio',
+    category: 'fast',
+    serverIndex: 4,
+    quality: '1080p Hindi+Multi',
+    badge: '🌐',
+    supportsMovie: true,
+    supportsTV: true,
+    supportsAnime: false,
+    supportsEnglishDub: true,
+    supportsHindiDub: true,
+    supportsSandbox: true,
+    description: 'Multi-language dubbed movies & series (Hindi, English, Tamil, Telugu, Bengali) in strict sandbox mode.',
+    features: ['Hindi + Regional', 'Multi-Audio', 'Strict Sandbox'],
+    getPlaybackUrl: ({ type, id, season, episode }) => {
+      if (type === 'tv' || season !== undefined) {
+        return `https://player.vidzee.wtf/embed/tv/${id}/${season ?? 1}/${episode ?? 1}`;
+      }
+      return `https://player.vidzee.wtf/embed/movie/${id}`;
     },
   },
   {
     id: 'vidrock',
     name: 'VidRock 4K',
-    category: 'fast',
-    serverIndex: 3,
+    category: 'backup',
+    serverIndex: 5,
     quality: '1080p Shielded',
     badge: '🔥',
     supportsMovie: true,
@@ -126,40 +170,18 @@ export const LUMINA_SERVERS: LuminaServerConfig[] = [
     features: ['0 Popups', 'Bollywood', 'Hindi Series'],
     getPlaybackUrl: ({ type, id, season, episode }) => {
       if (type === 'tv' || season !== undefined) {
-        return `/api/embed-shield/vidrock/tv/${id}/${season || 1}/${episode || 1}`;
+        return `/api/embed-shield/vidrock/tv/${id}/${season ?? 1}/${episode ?? 1}`;
       }
       return `/api/embed-shield/vidrock/movie/${id}`;
     },
   },
-  {
-    id: 'vidlink',
-    name: 'VidLink Pro 4K',
-    category: 'fast',
-    serverIndex: 4,
-    quality: '4K Shielded',
-    badge: '⚡',
-    supportsMovie: true,
-    supportsTV: true,
-    supportsAnime: false,
-    supportsEnglishDub: true,
-    supportsHindiDub: true,
-    supportsSandbox: true,
-    description: 'Flagship 4K global CDN routed via Embed-Shield with strict sandbox & popup-blocker protection.',
-    features: ['4K Ready', '0 Popups', 'Multi-Audio'],
-    getPlaybackUrl: ({ type, id, season, episode }) => {
-      if (type === 'tv' || season !== undefined) {
-        return `/api/embed-shield/vidlink/tv/${id}/${season || 1}/${episode || 1}?autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
-      }
-      return `/api/embed-shield/vidlink/movie/${id}?autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
-    },
-  },
 
   // ──────────────────────────────────────────────────────────────
-  // ANIME — DEDICATED SUB/DUB & STRICT-SANDBOX ENGINES
+  // ANIME — NEXTGEN ANIME + MULTI-AUDIO & STRICT-SANDBOX ENGINES
   // ──────────────────────────────────────────────────────────────
   {
-    id: 'vidlink-anime',
-    name: 'VidLink Anime 4K',
+    id: 'nextgen-anime',
+    name: 'NextGen Anime',
     category: 'fast',
     serverIndex: 1,
     quality: '1080p Sub+Dub',
@@ -170,17 +192,17 @@ export const LUMINA_SERVERS: LuminaServerConfig[] = [
     supportsEnglishDub: true,
     supportsHindiDub: true,
     supportsSandbox: true,
-    description: 'MAL-mapped anime player routed via Embed-Shield with strict sandbox and Sub/Dub switching.',
-    features: ['Sub/Dub Switch', '0 Popups', 'Strict Sandbox'],
+    description: 'Dedicated NextGen MAL-mapped anime engine with Sub/Dub switching, multi-language support, and strict sandbox shield.',
+    features: ['NextGen Sub/Dub', 'Multi-Lang', 'Strict Sandbox'],
     getPlaybackUrl: ({ type, id, season, episode, isDub, malId }) => {
       if (malId) {
-        const epNum = type === 'movie' ? 1 : (episode || 1);
-        return `/api/embed-shield/vidlink/anime/${malId}/${epNum}/${isDub ? 'dub' : 'sub'}?fallback=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+        const epNum = type === 'movie' ? 1 : (episode ?? 1);
+        return `/api/embed-shield/vidlink/anime/${malId}/${epNum}/${isDub ? 'dub' : 'sub'}?fallback=true&multiLang=1&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
       }
       if (type === 'movie') {
-        return `/api/embed-shield/vidlink/movie/${id}?autoplay=true&primaryColor=F70063`;
+        return `/api/embed-shield/vidlink/movie/${id}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
       }
-      return `/api/embed-shield/vidlink/tv/${id}/${season || 1}/${episode || 1}?autoplay=true&primaryColor=F70063`;
+      return `/api/embed-shield/vidlink/tv/${id}/${season ?? 1}/${episode ?? 1}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
     },
   },
   {
@@ -200,16 +222,60 @@ export const LUMINA_SERVERS: LuminaServerConfig[] = [
     features: ['Multi-Audio', 'Dual-Audio', 'Fast HLS'],
     getPlaybackUrl: ({ type, id, season, episode }) => {
       if (type === 'movie') {
-        return `/api/embed-shield/vidlink/movie/${id}?autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+        return `/api/embed-shield/vidlink/movie/${id}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
       }
-      return `/api/embed-shield/vidlink/tv/${id}/${season || 1}/${episode || 1}?autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+      return `/api/embed-shield/vidlink/tv/${id}/${season ?? 1}/${episode ?? 1}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+    },
+  },
+  {
+    id: 'vidzee-anime',
+    name: 'VidZee Anime',
+    category: 'fast',
+    serverIndex: 3,
+    quality: '1080p Multi-Audio',
+    badge: '🌐',
+    supportsMovie: false,
+    supportsTV: false,
+    supportsAnime: true,
+    supportsEnglishDub: true,
+    supportsHindiDub: true,
+    supportsSandbox: true,
+    description: 'Multi-audio & multi-sub anime engine (Hindi, Japanese, English) in strict sandbox mode.',
+    features: ['Multi-Audio', 'Strict Sandbox', '0 Popups'],
+    getPlaybackUrl: ({ type, id, season, episode }) => {
+      if (type === 'movie') {
+        return `https://player.vidzee.wtf/embed/movie/${id}`;
+      }
+      return `https://player.vidzee.wtf/embed/tv/${id}/${season ?? 1}/${episode ?? 1}`;
+    },
+  },
+  {
+    id: 'vidlink-anime',
+    name: 'VidLink Anime 4K',
+    category: 'fast',
+    serverIndex: 4,
+    quality: '4K TMDB+Multi',
+    badge: '🎬',
+    supportsMovie: false,
+    supportsTV: false,
+    supportsAnime: true,
+    supportsEnglishDub: true,
+    supportsHindiDub: true,
+    supportsSandbox: true,
+    description: 'TMDB-direct VidLink 4K anime mirror with Season 0/OVA compatibility and multi-language audio/subs.',
+    features: ['OVA/Specials', '4K Ready', 'Strict Sandbox'],
+    getPlaybackUrl: ({ type, id, season, episode }) => {
+      if (type === 'movie') {
+        return `/api/embed-shield/vidlink/movie/${id}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+      }
+      return `/api/embed-shield/vidlink/tv/${id}/${season ?? 1}/${episode ?? 1}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
     },
   },
   {
     id: 'vidsrc-pm-anime',
     name: 'VidSrc Prime Anime',
-    category: 'fast',
-    serverIndex: 3,
+    category: 'backup',
+    serverIndex: 5,
     quality: '1080p Sandbox',
     badge: '🛡️',
     supportsMovie: false,
@@ -224,14 +290,14 @@ export const LUMINA_SERVERS: LuminaServerConfig[] = [
       if (type === 'movie') {
         return `https://vidsrc.pm/embed/movie/${id}`;
       }
-      return `https://vidsrc.pm/embed/tv/${id}/${season || 1}/${episode || 1}`;
+      return `https://vidsrc.pm/embed/tv/${id}/${season ?? 1}/${episode ?? 1}`;
     },
   },
   {
     id: 'vidrock-anime',
     name: 'VidRock Anime',
-    category: 'fast',
-    serverIndex: 4,
+    category: 'backup',
+    serverIndex: 6,
     quality: '1080p Shielded',
     badge: '🔥',
     supportsMovie: false,
@@ -246,45 +312,48 @@ export const LUMINA_SERVERS: LuminaServerConfig[] = [
       if (type === 'movie') {
         return `/api/embed-shield/vidrock/movie/${id}`;
       }
-      return `/api/embed-shield/vidrock/tv/${id}/${season || 1}/${episode || 1}`;
+      return `/api/embed-shield/vidrock/tv/${id}/${season ?? 1}/${episode ?? 1}`;
     },
   },
 ];
 
 export const AUTO_SWITCH_CHAIN: Record<string, string[]> = {
-  'vidsrc-pm': ['nova', 'vidrock', 'vidlink'],
-  nova: ['vidsrc-pm', 'vidrock', 'vidlink'],
-  vidrock: ['vidsrc-pm', 'nova', 'vidlink'],
-  vidlink: ['vidsrc-pm', 'vidrock', 'nova'],
+  'vidsrc-pm': ['nova', 'vidlink', 'vidzee', 'vidrock'],
+  nova: ['vidsrc-pm', 'vidlink', 'vidzee', 'vidrock'],
+  vidlink: ['vidsrc-pm', 'vidzee', 'nova', 'vidrock'],
+  vidzee: ['vidlink', 'vidsrc-pm', 'nova', 'vidrock'],
+  vidrock: ['vidsrc-pm', 'vidlink', 'vidzee', 'nova'],
 
-  'vidlink-anime': ['nova-anime', 'vidsrc-pm-anime', 'vidrock-anime'],
-  'nova-anime': ['vidlink-anime', 'vidsrc-pm-anime', 'vidrock-anime'],
-  'vidsrc-pm-anime': ['vidlink-anime', 'vidrock-anime', 'nova-anime'],
-  'vidrock-anime': ['vidlink-anime', 'nova-anime', 'vidsrc-pm-anime'],
+  'nextgen-anime': ['nova-anime', 'vidzee-anime', 'vidlink-anime', 'vidsrc-pm-anime', 'vidrock-anime'],
+  'nova-anime': ['nextgen-anime', 'vidzee-anime', 'vidlink-anime', 'vidsrc-pm-anime', 'vidrock-anime'],
+  'vidzee-anime': ['nextgen-anime', 'vidlink-anime', 'nova-anime', 'vidsrc-pm-anime', 'vidrock-anime'],
+  'vidlink-anime': ['nextgen-anime', 'vidzee-anime', 'vidsrc-pm-anime', 'vidrock-anime', 'nova-anime'],
+  'vidsrc-pm-anime': ['nextgen-anime', 'vidzee-anime', 'vidlink-anime', 'vidrock-anime', 'nova-anime'],
+  'vidrock-anime': ['nextgen-anime', 'vidzee-anime', 'vidlink-anime', 'vidsrc-pm-anime', 'nova-anime'],
 };
 
 export const LUMINA_ALIASES: Record<string, string> = {
-  'nextgen-anime': 'vidlink-anime',
-  nextgen: 'vidlink-anime',
-  'direct-hls': 'vidlink-anime',
-  hikari: 'vidlink-anime',
-  reanime: 'vidlink-anime',
+  'nextgen-anime': 'nextgen-anime',
+  nextgen: 'nextgen-anime',
+  'direct-hls': 'nextgen-anime',
+  hikari: 'nextgen-anime',
+  reanime: 'nextgen-anime',
   'nova-anime': 'nova-anime',
   'vidsrc-su-anime': 'vidrock-anime',
   'vidsrc-sh-anime': 'vidsrc-pm-anime',
   'vidlink-anime': 'vidlink-anime',
   'vidsrc-pm-anime': 'vidsrc-pm-anime',
   'vidrock-anime': 'vidrock-anime',
-  'vidfast-anime': 'vidsrc-pm-anime',
-  'vidzee-anime': 'vidlink-anime',
+  'vidfast-anime': 'vidlink-anime',
+  'vidzee-anime': 'vidzee-anime',
 
   'vidsrc-pm': 'vidsrc-pm',
   nova: 'nova',
   vidrock: 'vidrock',
   'vidsrc-sh': 'vidsrc-pm',
   vidlink: 'vidlink',
-  vidfast: 'vidsrc-pm',
-  vidzee: 'vidrock',
+  vidfast: 'vidlink',
+  vidzee: 'vidzee',
   'vidsrc-su': 'vidsrc-pm',
   '2embed': 'vidsrc-pm',
 

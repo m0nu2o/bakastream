@@ -45,7 +45,7 @@ export async function resolveStream(req: ResolveRequest): Promise<PlaybackInfo> 
   const isDub = req.subOrDub === 'dub';
 
   // Determine canonical requested server (or intelligent default)
-  const defaultServer = isAnime ? 'vidlink-anime' : 'vidsrc-pm';
+  const defaultServer = isAnime ? 'nextgen-anime' : 'vidsrc-pm';
   const requestedServerId = getCanonicalServerId(req.server || defaultServer);
 
   // 1. If NovaAPI (nova / nova-anime) is explicitly requested, invoke NovaProvider first

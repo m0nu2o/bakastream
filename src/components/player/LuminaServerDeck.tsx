@@ -56,8 +56,10 @@ export default function LuminaServerDeck({
   switchBanner,
 }: LuminaServerDeckProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [serverMenuOpen, setServerMenuOpen] = useState(false);
   const [alignLeft, setAlignLeft] = useState(true);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const serverPickerRef = useRef<HTMLDivElement>(null);
   const serversListRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -70,18 +72,31 @@ export default function LuminaServerDeck({
       const rect = pickerRef.current.getBoundingClientRect();
       setAlignLeft(rect.left < 280 || rect.left < window.innerWidth * 0.45);
     }
+    setServerMenuOpen(false);
     setMenuOpen(o => !o);
   };
 
+  const toggleServerMenu = () => {
+    setMenuOpen(false);
+    setServerMenuOpen(o => !o);
+  };
+
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!menuOpen && !serverMenuOpen) return;
     const handleOutside = (e: MouseEvent | TouchEvent) => {
-      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (menuOpen && pickerRef.current && !pickerRef.current.contains(target)) {
         setMenuOpen(false);
+      }
+      if (serverMenuOpen && serverPickerRef.current && !serverPickerRef.current.contains(target)) {
+        setServerMenuOpen(false);
       }
     };
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        setServerMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleOutside);
     document.addEventListener('touchstart', handleOutside);
@@ -91,7 +106,7 @@ export default function LuminaServerDeck({
       document.removeEventListener('touchstart', handleOutside);
       window.removeEventListener('keydown', handleKey);
     };
-  }, [menuOpen]);
+  }, [menuOpen, serverMenuOpen]);
 
   const activeOption =
     audioOptions.find(o => o.key === selectedAudioKey) ??
@@ -101,6 +116,9 @@ export default function LuminaServerDeck({
       flag: '🌐',
       sourceNote: 'Player Default',
     };
+
+  const activeServerObj =
+    servers.find(s => s.id === activeServerId) ?? servers[0];
 
   const serverNameById = new Map(servers.map(s => [s.id, s.name]));
 
@@ -113,16 +131,103 @@ export default function LuminaServerDeck({
         </div>
       )}
 
-      {/* ── Main Control Row: Server Chips + Unified Dubbed Language Button + Auto-Switch ── */}
+      {/* ── Main Horizontal Control Bar: Server Picklist + Quick-Bar + Audio Picklist + Auto-Switch ── */}
       <div className="lumina-bar__main">
-        {/* Left: Server Pills */}
+        {/* Left: Server Picklist Trigger + Single-Row Horizontal Quick-Switch Bar */}
         <div className="lumina-bar__left">
-          <div className="lumina-bar__label">
-            <Radio size={13} className="lumina-bar__pulse" />
-            <span>SERVER</span>
+          <div className="lumina-server-picker" ref={serverPickerRef}>
+            <button
+              type="button"
+              className={`lumina-server-trigger ${serverMenuOpen ? 'lumina-server-trigger--open' : ''}`}
+              aria-haspopup="listbox"
+              aria-expanded={serverMenuOpen}
+              aria-label="Open Streaming Server Picklist"
+              onClick={toggleServerMenu}
+            >
+              <Radio size={13} className="lumina-bar__pulse" />
+              <span className="lumina-server-trigger__badge" aria-hidden="true">
+                {activeServerObj?.badge ?? '⚡'}
+              </span>
+              <span className="lumina-server-trigger__name">
+                {activeServerObj?.name ?? 'Server'}
+              </span>
+              {activeServerObj && (
+                <span className="lumina-server-trigger__quality">
+                  {activeServerObj.quality.split(' ')[0]}
+                </span>
+              )}
+              <ChevronDown
+                size={14}
+                className={`lumina-lang-trigger__chev ${serverMenuOpen ? 'is-open' : ''}`}
+              />
+            </button>
+
+            {serverMenuOpen && (
+              <div
+                className="lumina-server-menu"
+                role="listbox"
+                aria-label="Available Streaming Servers"
+              >
+                <div className="lumina-lang-menu__head">
+                  <span>Streaming Servers</span>
+                  <span className="lumina-lang-menu__count">
+                    {servers.length} {servers.length === 1 ? 'server' : 'servers'}
+                  </span>
+                </div>
+
+                <div className="lumina-lang-menu__list lumina-server-menu__list">
+                  {servers.map(server => {
+                    const isSelected = server.id === activeServerId;
+                    return (
+                      <button
+                        key={server.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        data-server-picklist-id={server.id}
+                        className={`lumina-server-option ${isSelected ? 'lumina-server-option--active' : ''}`}
+                        onClick={() => {
+                          setServerMenuOpen(false);
+                          onSelectServer(server.id);
+                        }}
+                      >
+                        <div className="lumina-server-option__top">
+                          <div className="lumina-server-option__title">
+                            <span className="lumina-server-chip__badge-icon" aria-hidden="true">
+                              {server.badge}
+                            </span>
+                            <span className="lumina-server-option__name">{server.name}</span>
+                            <span className="lumina-server-option__qual">{server.quality}</span>
+                          </div>
+                          {isSelected && <Check size={14} className="lumina-lang-option__check" />}
+                        </div>
+                        <p className="lumina-server-option__desc">{server.description}</p>
+                        <div className="lumina-server-option__tags">
+                          {server.features.slice(0, 3).map(feat => (
+                            <span key={feat} className="lumina-server-option__tag">
+                              {feat}
+                            </span>
+                          ))}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
-          <div className="lumina-bar__servers" ref={serversListRef} role="tablist" aria-label="Streaming Servers">
+          <div
+            className="lumina-bar__servers"
+            ref={serversListRef}
+            role="tablist"
+            aria-label="Streaming Servers"
+            onWheel={e => {
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && serversListRef.current) {
+                serversListRef.current.scrollLeft += e.deltaY;
+              }
+            }}
+          >
             {servers.map(server => {
               const isActive = server.id === activeServerId;
               const isNextGen = server.id.includes('nextgen');
