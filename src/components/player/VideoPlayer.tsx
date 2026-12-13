@@ -79,6 +79,7 @@ export default function VideoPlayer({
   const triedMirrorUrlsRef = useRef<Set<string>>(new Set());
   const currentTimeRef = useRef(0);
   const mediaKeyRef = useRef(`${content.type}-${content.id}-${season ?? 0}-${episode ?? 0}`);
+  const recordedKeyRef = useRef('');
   const pendingSeekRef = useRef<number | null>(null);
 
   const [buffering, setBuffering] = useState(true);
@@ -330,10 +331,13 @@ export default function VideoPlayer({
       hlsRef.current?.destroy();
       hlsRef.current = null;
     };
-  }, [native, tryFailoverOrError]);
+  }, [native, tryFailoverOrError, content.id, content.type, season, episode]);
 
   /* ── History (recently watched) ────────────────────────────────────── */
   useEffect(() => {
+    const watchKey = `${content.type}-${content.id}-${season ?? 0}-${episode ?? 0}`;
+    if (recordedKeyRef.current === watchKey) return;
+    recordedKeyRef.current = watchKey;
     recordWatch({
       ...content,
       watchedAt: Date.now(),
@@ -342,8 +346,7 @@ export default function VideoPlayer({
       season: season ?? null,
       episode: episode ?? null,
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- record once per title open
-  }, [content.id, content.type, season, episode]);
+  }, [content, season, episode]);
 
   const handleLoadedMetadata = useCallback(() => {
     const video = videoRef.current;
@@ -748,6 +751,9 @@ export default function VideoPlayer({
       className={`videoplayer ${showControls || !playing || settingsOpen ? 'videoplayer--controls' : 'videoplayer--hidden'} ${playing ? 'videoplayer--playing' : 'videoplayer--paused'}`}
       onMouseMove={wakeControls}
       onMouseEnter={wakeControls}
+      onMouseLeave={() => {
+        if (playing && !settingsOpen) setShowControls(false);
+      }}
       onTouchStart={e => {
         wakeControls();
         if ((e.target as HTMLElement).tagName !== 'VIDEO') return;

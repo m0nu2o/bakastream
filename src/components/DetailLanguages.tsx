@@ -50,7 +50,7 @@ export default function DetailLanguages({
     return () => {
       cancelled = true;
     };
-  }, [type, id, season, episode]);
+  }, [type, id, season, episode, originalLanguage]);
 
   const origBadgeFlag = orig?.flag === '🌐' && orig.code === 'en' ? '🇺🇸' : (orig?.flag ?? '🌐');
   const verifiedList = languages ?? [];

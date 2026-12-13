@@ -12,7 +12,7 @@ import MediaCardSkeleton from '@/components/MediaCardSkeleton';
 import styles from './search.module.css';
 
 export const metadata: Metadata = {
-  title: 'Search Movies & TV Shows | BakaStream',
+  title: 'Search Movies & TV Shows',
   description:
     'Search thousands of movies and TV shows on BakaStream. Filter by genre, year and media type, then start watching instantly.',
   alternates: { canonical: '/search' },

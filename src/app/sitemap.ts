@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next';
 import { getMovieList, getTVList, getAnime, getTrending } from '@/lib/tmdb/server';
 import { movieUrl, tvUrl } from '@/utils/slug';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://bakastream.vercel.app';
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://bakastream.dpdns.org';
 
 export const revalidate = 86400;
 
@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/movies',
     '/tv',
     '/anime',
+    '/calendar',
     '/search',
     '/watchlist',
     '/about',

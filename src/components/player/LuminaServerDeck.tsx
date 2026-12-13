@@ -58,6 +58,12 @@ export default function LuminaServerDeck({
   const [menuOpen, setMenuOpen] = useState(false);
   const [alignLeft, setAlignLeft] = useState(true);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const serversListRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const activeChip = serversListRef.current?.querySelector<HTMLElement>('.lumina-server-chip--active');
+    activeChip?.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+  }, [activeServerId]);
 
   const toggleMenu = () => {
     if (!menuOpen && pickerRef.current) {
@@ -116,7 +122,7 @@ export default function LuminaServerDeck({
             <span>SERVER</span>
           </div>
 
-          <div className="lumina-bar__servers" role="tablist" aria-label="Streaming Servers">
+          <div className="lumina-bar__servers" ref={serversListRef} role="tablist" aria-label="Streaming Servers">
             {servers.map(server => {
               const isActive = server.id === activeServerId;
               const isNextGen = server.id.includes('nextgen');

@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   return {
-    title: `Browse ${category.name} | BakaStream`,
+    title: `Browse ${category.name}`,
     description: category.description,
     alternates: { canonical: `/category/${category.id}` },
   };

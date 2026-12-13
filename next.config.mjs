@@ -35,10 +35,10 @@ const nextConfig = {
           {
             key: 'Content-Security-Policy',
             value: [
-              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://www.googletagmanager.com`,
+              `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''} https://www.googletagmanager.com https://static.cloudflareinsights.com`,
               "worker-src 'self'",
               "manifest-src 'self'",
-              "script-src-elem 'self' 'unsafe-inline' https://www.googletagmanager.com",
+              "script-src-elem 'self' 'unsafe-inline' https://www.googletagmanager.com https://static.cloudflareinsights.com",
               "connect-src 'self' https:",
               // Playback may be served through provider embed iframes; the
               // active provider is an environment decision (NOVA_API_URL or a
