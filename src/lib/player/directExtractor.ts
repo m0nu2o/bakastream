@@ -265,13 +265,40 @@ export async function extractDirectStreams(params: {
       ? `tv/${params.id}/${params.season ?? 1}/${params.episode ?? 1}`
       : `movie/${params.id}`;
 
-  const apiCtrl = new AbortController();
-  const apiTimer = setTimeout(() => apiCtrl.abort(), 6000);
+  const cacheKey = `bakastream:direct:v1:${path}`;
+  try {
+    const cachedRaw = window.sessionStorage.getItem(cacheKey);
+    if (cachedRaw) {
+      const parsed = JSON.parse(cachedRaw) as { expiresAt: number; data: DirectExtractionResult };
+      if (parsed.expiresAt > Date.now() && parsed.data?.streams?.length > 0) {
+        return parsed.data;
+      }
+    }
+  } catch {
+    // storage unavailable
+  }
+
+  const fetchVidrockJson = async (): Promise<unknown> => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const apiCtrl = new AbortController();
+      const apiTimer = setTimeout(() => apiCtrl.abort(), 5000);
+      try {
+        const r = await fetch(`https://vidrock.net/api/${path}`, {
+          cache: 'no-store',
+          signal: apiCtrl.signal,
+        });
+        clearTimeout(apiTimer);
+        if (r.ok) return await r.json();
+      } catch {
+        clearTimeout(apiTimer);
+      }
+      if (attempt === 0) await new Promise(r => setTimeout(r, 300));
+    }
+    return null;
+  };
+
   const [apiRes, subtitles] = await Promise.all([
-    fetch(`https://vidrock.net/api/${path}`, { cache: 'no-store', signal: apiCtrl.signal })
-      .then(r => (r.ok ? r.json() : null))
-      .catch(() => null)
-      .finally(() => clearTimeout(apiTimer)),
+    fetchVidrockJson(),
     fetchSubtitlesWithTimeout(path),
   ]);
 
@@ -460,9 +487,22 @@ export async function extractDirectStreams(params: {
     })
   );
 
-  return {
+  const result: DirectExtractionResult = {
     streams,
     availableLanguages,
     subtitles,
   };
+
+  if (streams.length > 0) {
+    try {
+      window.sessionStorage.setItem(
+        cacheKey,
+        JSON.stringify({ expiresAt: Date.now() + 10 * 60_000, data: result })
+      );
+    } catch {
+      // storage quota unavailable
+    }
+  }
+
+  return result;
 }

@@ -58,7 +58,10 @@ export default function WatchClient({
   prevEpisodeHref,
   nextEpisodeHref,
 }: Props) {
-  const isAnimeGenre = Boolean(content.genreIds?.includes(16));
+  const langLower = (content.originalLanguage || '').toLowerCase();
+  const isAnimeGenre = Boolean(
+    content.genreIds?.includes(16) && (!langLower || ['ja', 'zh', 'ko'].includes(langLower))
+  );
   const initialLang = content.originalLanguage === 'hi' ? 'hindi' : 'english';
 
   const [info, setInfo] = useState<PlaybackInfo | null>(null);
@@ -217,7 +220,7 @@ export default function WatchClient({
               season,
               episode,
               title: content.title,
-              isAnime: content.genreIds?.includes(16),
+              isAnime: isAnimeGenre,
               subOrDub: nextSubOrDub,
               server: fallbackServerId,
               language: nextLang,
@@ -246,7 +249,7 @@ export default function WatchClient({
           season,
           episode,
           title: content.title,
-          isAnime: content.genreIds?.includes(16),
+          isAnime: isAnimeGenre,
           subOrDub: nextSubOrDub,
           server: nextServer,
           language: nextLang,
@@ -267,7 +270,6 @@ export default function WatchClient({
       content.type,
       content.id,
       content.title,
-      content.genreIds,
       content.originalLanguage,
       content.imdbId,
       season,

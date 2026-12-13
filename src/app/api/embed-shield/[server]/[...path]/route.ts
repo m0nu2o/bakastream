@@ -2,8 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const UPSTREAM_SERVERS: Record<string, string> = {
   vidrock: 'https://vidrock.net',
+  fast: 'https://vidfast.vc',
   vidfast: 'https://vidfast.vc',
   vidlink: 'https://vidlink.pro',
+  'vidsrc-sh': 'https://vidsrc.sh',
   'vidsrc-su': 'https://vidsrc.su',
   '2embed': 'https://www.2embed.cc',
   'vidsrc-buzz': 'https://vidsrc.buzz',
@@ -88,7 +90,13 @@ function buildShieldPolyfill(serverKey: string, targetOrigin: string, realPath: 
     if (u.indexOf('https://vidfast.pro/') === 0) {
       return PREFIX + '/' + u.slice('https://vidfast.pro/'.length);
     }
-    if (u.indexOf('https://yamaexchange.com/') === 0 || u.indexOf('https://adsco.re/') === 0) {
+    if (
+      u.indexOf('https://yamaexchange.com/') === 0 ||
+      u.indexOf('https://adsco.re/') === 0 ||
+      u.indexOf('histats.com') !== -1 ||
+      u.indexOf('/sandbox.php') !== -1 ||
+      u.indexOf('/ad_beacon.php') !== -1
+    ) {
       return 'data:text/javascript,';
     }
     if (SERVER_KEY === 'vidsrc-su' && u.indexOf('https://themoviedb.') === 0) {
@@ -241,7 +249,7 @@ function rewriteEmbedHtml(html: string, serverKey: string, targetOrigin: string,
     );
   }
   out = out.replace(
-    /<script[^>]*?(\/sbx\.js|\/lib\/aclib\.js|poringasitia|tagivi|alchemmauls|disable-devtool|whos\.amung\.us|mc\.yandex|googletagmanager|clarity\.ms|umommy|sd559908|llvpn\.com)[^>]*>[\s\S]*?<\/script>/gi,
+    /<script[^>]*?(\/sbx\.js|\/adcheck\.js|\/lib\/aclib\.js|poringasitia|tagivi|alchemmauls|disable-devtool|histats\.com|whos\.amung\.us|mc\.yandex|googletagmanager|clarity\.ms|umommy|sd559908|llvpn\.com)[^>]*>[\s\S]*?<\/script>/gi,
     ''
   );
   if (serverKey === 'nontongo') {
@@ -296,6 +304,8 @@ async function handleProxy(
     joined === '/cdn-cgi/rum' ||
     joined === '/api/mercury' ||
     joined === '/api/venus' ||
+    joined === '/ad_beacon.php' ||
+    joined === '/sandbox.php' ||
     (server === 'vidzee' && /\/assets\/Ads-[^/]+\.js$/i.test(joined))
   ) {
     if (joined.endsWith('.js')) {
