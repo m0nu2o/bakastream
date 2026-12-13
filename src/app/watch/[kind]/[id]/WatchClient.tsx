@@ -157,47 +157,35 @@ export default function WatchClient({
       setLoading(true);
       setError(null);
       try {
-        const [initialInfo, discovered] = await Promise.all([
-          resolveStream({
-            type: content.type,
-            id: content.id,
-            imdbId: content.imdbId ?? undefined,
-            season,
-            episode,
-            title: content.title,
-            isAnime: content.genreIds?.includes(16),
-            subOrDub: nextSubOrDub,
-            server: nextServer,
-            language: nextLang,
-          }),
-          runDirectDiscovery
-            ? extractDirectStreams({
-                type: content.type,
-                id: content.id,
-                season,
-                episode,
-                preferredLanguage: nextLang,
-                originalLanguage: content.originalLanguage,
-                subOrDub: nextSubOrDub,
-              })
-                .then(res => ({ ...res, done: true }))
-                .catch(() => ({
-                  streams: [],
-                  availableLanguages: [],
-                  subtitles: [],
-                  done: true,
-                }))
-            : Promise.resolve(options?.reuseDiscovery ?? directDiscovery),
-        ]);
+        const isDirectSelected = DIRECT_PLAYER_SERVERS.has(nextServer);
+
+        const discovered = runDirectDiscovery
+          ? await extractDirectStreams({
+              type: content.type,
+              id: content.id,
+              season,
+              episode,
+              preferredLanguage: nextLang,
+              originalLanguage: content.originalLanguage,
+              subOrDub: nextSubOrDub,
+            })
+              .then(res => ({ ...res, done: true }))
+              .catch(() => ({
+                streams: [],
+                availableLanguages: [],
+                subtitles: [],
+                done: true,
+              }))
+          : (options?.reuseDiscovery ?? directDiscovery);
 
         if (runDirectDiscovery) {
           setDirectDiscovery(discovered);
         }
 
-        let finalInfo = initialInfo;
         const hasDirect = discovered.streams.length > 0;
-        const isDirectSelected = DIRECT_PLAYER_SERVERS.has(nextServer);
 
+        // Instant Direct-Player Path: mount <VideoPlayer> immediately without waiting
+        // on slower embed/API fallbacks whenever direct verified streams exist.
         if (hasDirect && !options?.skipDirectCheck) {
           const picked = findBestDirectStream(discovered.streams, nextLang, nextSubOrDub);
           if (picked) {
@@ -210,15 +198,17 @@ export default function WatchClient({
               nextServer = targetDirectId;
               showSmartBanner(`⚡ Switched to ${targetName} — ${picked.language} audio verified`);
             }
-          } else {
-            setActiveDirectStream(null);
+            setServer(nextServer);
+            if (nextLang) requestedLang.current = nextLang;
+            return;
           }
-        } else if (!hasDirect && isDirectSelected && finalInfo?.playback?.kind !== 'native') {
           setActiveDirectStream(null);
-          // Intelligent auto-switch: if direct server has zero playable streams for this title,
-          // advance cleanly to the first working backup server instead of mislabeling the deck.
-          if (autoSwitch && finalInfo) {
-            const fallbackServerId = isAnimeGenre ? 'vidlink-anime' : 'vidsrc-pm';
+        }
+
+        if (!hasDirect && isDirectSelected) {
+          setActiveDirectStream(null);
+          if (autoSwitch) {
+            const fallbackServerId = isAnimeGenre ? 'vidsrc-pm-anime' : 'vidsrc-pm';
             const fallbackObj = compatibleServers.find(s => s.id === fallbackServerId);
             const fallbackInfo = await resolveStream({
               type: content.type,
@@ -234,21 +224,36 @@ export default function WatchClient({
             }).catch(() => null);
 
             if (fallbackInfo && fallbackInfo.status === 'ok') {
-              finalInfo = fallbackInfo;
-              nextServer = fallbackServerId;
               const prevName =
                 compatibleServers.find(s => s.id === (options?.server ?? server))?.name ?? 'Direct';
               showSmartBanner(
                 `⚡ ${prevName} unavailable for this title — switched to ${fallbackObj?.name ?? fallbackServerId}`
               );
+              setInfo(fallbackInfo);
+              setServer(fallbackInfo.server || fallbackServerId);
+              if (nextLang) requestedLang.current = nextLang;
+              return;
             }
           }
         } else if (!isDirectSelected) {
           setActiveDirectStream(null);
         }
 
-        setInfo(finalInfo);
-        setServer(finalInfo?.server || nextServer);
+        const initialInfo = await resolveStream({
+          type: content.type,
+          id: content.id,
+          imdbId: content.imdbId ?? undefined,
+          season,
+          episode,
+          title: content.title,
+          isAnime: content.genreIds?.includes(16),
+          subOrDub: nextSubOrDub,
+          server: nextServer,
+          language: nextLang,
+        });
+
+        setInfo(initialInfo);
+        setServer(initialInfo?.server || nextServer);
         if (nextLang) {
           requestedLang.current = nextLang;
         }

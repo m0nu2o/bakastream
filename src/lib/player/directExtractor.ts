@@ -90,11 +90,8 @@ async function decryptStreamUrl(cipherText: string): Promise<string> {
 
 function cdnPriorityScore(url: string): number {
   const lower = url.toLowerCase();
-  if (
-    lower.includes('vercetti.org') ||
-    lower.includes('cdn2.ngcloud.app') ||
-    lower.includes('planetaryodyssey.xyz')
-  ) {
+  if (lower.includes('planetaryodyssey.xyz')) return -20;
+  if (lower.includes('vercetti.org') || lower.includes('cdn2.ngcloud.app')) {
     return 1;
   }
   if (lower.includes('cdn.ngcloud.app')) return 8;
@@ -173,7 +170,7 @@ function langMatchScore(
  */
 async function probeStream(url: string, streamType: 'hls' | 'mp4'): Promise<boolean> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 7000);
+  const timer = setTimeout(() => ctrl.abort(), 2400);
   try {
     const res = await fetch(url, {
       method: streamType === 'mp4' ? 'HEAD' : 'GET',
@@ -225,7 +222,7 @@ function normalizeSubtitleLang(label: string): string {
 
 async function fetchSubtitlesWithTimeout(path: string): Promise<SubtitleTrack[]> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 2800);
+  const timer = setTimeout(() => ctrl.abort(), 1800);
   try {
     const res = await fetch(`https://sub.vdrk.site/v1/${path}`, { signal: ctrl.signal });
     if (!res.ok) return [];
@@ -327,7 +324,8 @@ export async function extractDirectStreams(params: {
     return { streams: [], availableLanguages: [], subtitles };
   }
 
-  // Round-robin across ALL distinct languages so every dubbed language is guaranteed a probe slot
+  // Phase 1 (Ultra-Fast): probe ONLY the highest-priority CDN candidate per language in parallel
+  // (~250-700ms instead of waiting up to 7s across 18 candidates).
   const byLang = new Map<string, ScoredCandidate[]>();
   for (const cand of decrypted) {
     const bucket = byLang.get(cand.langKey) ?? [];
@@ -338,19 +336,50 @@ export async function extractDirectStreams(params: {
     bucket.sort((a, b) => b.cdnScore - a.cdnScore);
   }
 
-  const probeBatch: ScoredCandidate[] = [];
-  for (let round = 0; round < 3 && probeBatch.length < 18; round++) {
+  const phase1Candidates: ScoredCandidate[] = [];
+  for (const bucket of byLang.values()) {
+    if (bucket[0] && bucket[0].cdnScore > -20) {
+      phase1Candidates.push(bucket[0]);
+    }
+  }
+  if (phase1Candidates.length === 0) {
     for (const bucket of byLang.values()) {
-      if (probeBatch.length >= 18) break;
-      if (bucket[round]) probeBatch.push(bucket[round]);
+      if (bucket[0]) phase1Candidates.push(bucket[0]);
     }
   }
 
-  const probeResults = await Promise.all(
-    probeBatch.map(c => probeStream(c.url, c.streamType))
+  const phase1Results = await Promise.all(
+    phase1Candidates.map(c => probeStream(c.url, c.streamType))
   );
+  const verified: ScoredCandidate[] = phase1Candidates.filter((_, i) => phase1Results[i]);
+  const verifiedLangs = new Set(verified.map(v => v.langKey));
 
-  const verified = probeBatch.filter((_, i) => probeResults[i]);
+  // Phase 2: fallback probe ONLY for languages that missed Phase 1 + 1 backup mirror for top lang
+  const prefKey = params.preferredLanguage?.trim().toLowerCase();
+  const phase2Candidates: ScoredCandidate[] = [];
+  for (const [langKey, bucket] of byLang.entries()) {
+    if (!verifiedLangs.has(langKey) && bucket[1]) {
+      phase2Candidates.push(bucket[1]);
+    } else if (
+      verifiedLangs.has(langKey) &&
+      bucket[1] &&
+      bucket[1].cdnScore > 0 &&
+      (langKey === prefKey || langKey === 'hindi' || langKey === 'english') &&
+      phase2Candidates.length < 4
+    ) {
+      phase2Candidates.push(bucket[1]);
+    }
+  }
+
+  if (phase2Candidates.length > 0) {
+    const phase2Results = await Promise.all(
+      phase2Candidates.map(c => probeStream(c.url, c.streamType))
+    );
+    phase2Candidates.forEach((cand, i) => {
+      if (phase2Results[i]) verified.push(cand);
+    });
+  }
+
   if (verified.length === 0) {
     return { streams: [], availableLanguages: [], subtitles };
   }

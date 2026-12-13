@@ -253,10 +253,14 @@ export default function VideoPlayer({
         }
 
         const hls = new HlsCtor({
-          maxBufferLength: 24,
-          maxMaxBufferLength: 48,
+          startLevel: -1,
+          maxBufferLength: 36,
+          maxMaxBufferLength: 75,
           startFragPrefetch: true,
           enableWorker: true,
+          fragLoadingMaxRetry: 4,
+          manifestLoadingMaxRetry: 3,
+          levelLoadingMaxRetry: 3,
         });
         hlsRef.current = hls;
         hls.loadSource(native.url);
