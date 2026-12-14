@@ -1,13 +1,16 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import MediaCardSkeleton from '@/components/MediaCardSkeleton';
 import BrowseClient from '@/app/search/BrowseClient';
-import StateView from '@/components/StateView';
-import { getCategory, fetchCategoryItems } from '@/lib/categories';
+import { CategoryIcon } from '@/components/CategoryIcon';
+import { getCategory, fetchCategoryItems, listCategories } from '@/lib/categories';
+import { CATEGORY_VISUALS } from '@/lib/categoryMeta';
 import { getGenres } from '@/lib/tmdb/server';
 import type { Genre } from '@/types';
 import '@/app/listing.css';
+import './category.css';
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -28,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export const revalidate = 900;
+export const dynamic = 'force-dynamic';
 
 const SKELETONS = Array.from({ length: 18 });
 
@@ -63,116 +66,40 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const category = getCategory(slug);
   if (!category) notFound();
 
+  const allCategories = listCategories();
+  const visual = CATEGORY_VISUALS[category.id];
+
   return (
     <main className="page-transition listing-head" style={{ paddingTop: 'calc(68px + 1.25rem)' }}>
-      <div
-        className="category-hero-header"
-        style={{
-          marginBottom: '2rem',
-          textAlign: 'center',
-          padding: '2.5rem 1.5rem 2rem',
-          position: 'relative',
-          borderRadius: '20px',
-          background: 'linear-gradient(180deg, rgba(247, 0, 99, 0.08) 0%, rgba(16, 16, 26, 0.4) 100%)',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          boxShadow: '0 12px 36px rgba(0, 0, 0, 0.35)',
-          maxWidth: '1200px',
-          margin: '0 auto 2rem',
-          overflow: 'hidden',
-        }}
-      >
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '64px',
-            height: '64px',
-            borderRadius: '18px',
-            background: 'rgba(247, 0, 99, 0.15)',
-            border: '1px solid rgba(247, 0, 99, 0.35)',
-            boxShadow: '0 0 24px rgba(247, 0, 99, 0.35)',
-            fontSize: '32px',
-            marginBottom: '1rem',
-          }}
-        >
-          {category.icon}
+      <section className="cat-hero" aria-label={category.name}>
+        <div className="cat-hero__head">
+          <span className="cat-hero__icon" aria-hidden="true">
+            <CategoryIcon id={category.id} size={22} />
+          </span>
+          <div className="cat-hero__copy">
+            <span className="cat-hero__eyebrow">{visual?.subtitle ?? category.type}</span>
+            <h1 className="cat-hero__title">{category.name}</h1>
+            <p className="cat-hero__desc">{category.description}</p>
+          </div>
         </div>
 
-        <h1
-          style={{
-            fontSize: 'clamp(1.75rem, 3.5vw, 2.5rem)',
-            fontWeight: '900',
-            letterSpacing: '-0.02em',
-            marginBottom: '0.65rem',
-            color: 'var(--text-primary, #ffffff)',
-          }}
-        >
-          {category.name}
-        </h1>
-
-        <p
-          style={{
-            color: 'var(--text-secondary, #94a3b8)',
-            maxWidth: '620px',
-            margin: '0 auto 1.25rem',
-            fontSize: '0.95rem',
-            lineHeight: '1.6',
-          }}
-        >
-          {category.description}
-        </p>
-
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-          }}
-        >
-          <span
-            style={{
-              padding: '0.25rem 0.75rem',
-              borderRadius: '999px',
-              fontSize: '0.74rem',
-              fontWeight: '700',
-              background: 'rgba(255, 255, 255, 0.06)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              color: 'var(--text-secondary, #cbd5e1)',
-            }}
-          >
-            ⚡ Fast CDN
-          </span>
-          <span
-            style={{
-              padding: '0.25rem 0.75rem',
-              borderRadius: '999px',
-              fontSize: '0.74rem',
-              fontWeight: '700',
-              background: 'rgba(247, 0, 99, 0.15)',
-              border: '1px solid rgba(247, 0, 99, 0.3)',
-              color: 'var(--accent, #F70063)',
-            }}
-          >
-            🛡️ Ad Shield Protected
-          </span>
-          <span
-            style={{
-              padding: '0.25rem 0.75rem',
-              borderRadius: '999px',
-              fontSize: '0.74rem',
-              fontWeight: '700',
-              background: 'rgba(255, 255, 255, 0.06)',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              color: 'var(--text-secondary, #cbd5e1)',
-            }}
-          >
-            🎬 1080p Ultra HD
-          </span>
-        </div>
-      </div>
+        <nav className="cat-hero__rail" aria-label="Switch category">
+          {allCategories.map(cat => {
+            const isActive = cat.id === category.id;
+            return (
+              <Link
+                key={cat.id}
+                href={`/category/${cat.id}`}
+                prefetch={false}
+                className={`cat-hero__pill ${isActive ? 'cat-hero__pill--active' : ''}`}
+              >
+                <CategoryIcon id={cat.id} size={13} />
+                <span>{cat.shortName}</span>
+              </Link>
+            );
+          })}
+        </nav>
+      </section>
 
       <Suspense
         fallback={

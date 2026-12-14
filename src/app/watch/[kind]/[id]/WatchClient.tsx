@@ -8,6 +8,7 @@ import {
   RotateCcw,
   Smartphone,
   Keyboard,
+  RefreshCw,
   X,
 } from 'lucide-react';
 import VideoPlayer from '@/components/player/VideoPlayer';
@@ -800,6 +801,8 @@ function EmbedStage({
   onTelemetryChange: () => void;
 }) {
   const [failed, setFailed] = useState(false);
+  const [embedLoaded, setEmbedLoaded] = useState(false);
+  const [stalled, setStalled] = useState(false);
   const [autoSwitching, setAutoSwitching] = useState(false);
   const [switchMessage, setSwitchMessage] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -1088,9 +1091,19 @@ function EmbedStage({
     triedServersRef.current = [activeServer];
     embedMountedAtRef.current = performance.now();
     setFailed(false);
+    setEmbedLoaded(false);
+    setStalled(false);
     setAutoSwitching(false);
     setSwitchMessage(null);
   }, [embedUrl, activeServer]);
+
+  useEffect(() => {
+    if (embedLoaded || failed || autoSwitching) return;
+    const stallTimer = setTimeout(() => {
+      setStalled(true);
+    }, 9500);
+    return () => clearTimeout(stallTimer);
+  }, [embedLoaded, failed, autoSwitching, embedUrl, activeServer]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -1160,6 +1173,19 @@ function EmbedStage({
     }
   }, [activeServer, autoSwitch, mediaCategory, compatibleServers, onServerChange, onTelemetryChange]);
 
+  const handleManualNextServer = useCallback(() => {
+    ProviderTelemetry.recordFailure(activeServer);
+    onTelemetryChange();
+    const nextServer = getNextFallbackServer(activeServer, [activeServer], mediaCategory);
+    if (nextServer) {
+      triedServersRef.current = [...triedServersRef.current, nextServer];
+      setStalled(false);
+      onServerChange(nextServer);
+    } else {
+      setFailed(true);
+    }
+  }, [activeServer, mediaCategory, onServerChange, onTelemetryChange]);
+
   const handleIframeLoad = useCallback(() => {
     try {
       const doc = iframeRef.current?.contentDocument;
@@ -1176,6 +1202,8 @@ function EmbedStage({
     } catch {
       // Cross-origin iframe; browser handled load normally
     }
+    setEmbedLoaded(true);
+    setStalled(false);
     const elapsed = Math.max(15, Math.round(performance.now() - embedMountedAtRef.current));
     ProviderTelemetry.recordSuccess(activeServer, elapsed, mediaCategory);
     onTelemetryChange();
@@ -1269,6 +1297,17 @@ function EmbedStage({
         </div>
 
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+          <button
+            type="button"
+            onClick={handleManualNextServer}
+            className="watch__landscape-btn"
+            title="Switch to next healthy server"
+            aria-label="Switch to next server"
+          >
+            <RefreshCw size={13} className="watch__landscape-icon" />
+            <span>{stalled ? 'Slow? Next Server' : 'Switch'}</span>
+          </button>
+
           <button
             type="button"
             onClick={() => setShortcutsOpen(o => !o)}

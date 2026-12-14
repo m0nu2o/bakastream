@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
 import BakaLogo from '@/components/BakaLogo';
+import CommandSearch from '@/components/CommandSearch';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { CATEGORY_GROUPS, CATEGORY_VISUALS } from '@/lib/categoryMeta';
 import { getGenres } from '@/lib/tmdb/client';
@@ -47,9 +48,24 @@ export default function Navbar() {
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const [genres, setGenres] = useState<Genre[]>(TMDB_STATIC_GENRES);
+  const [catFilter, setCatFilter] = useState<'all' | 'cinema' | 'dramas' | 'animation'>('all');
+  const [searchOpen, setSearchOpen] = useState(false);
   const categories = listCategories();
   const categoriesRef = useRef<HTMLDivElement>(null);
   const genresRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onGlobalKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCategoriesOpen(false);
+        setGenresOpen(false);
+        setSearchOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKey);
+    return () => window.removeEventListener('keydown', onGlobalKey);
+  }, []);
 
   useEffect(() => {
     if (!categoriesOpen && !genresOpen) return;
@@ -174,20 +190,40 @@ export default function Navbar() {
               {categoriesOpen && (
                 <div className="navbar__dropdown-menu navbar__dropdown-menu--categories">
                   <div className="navbar__dropdown-top">
-                    <span className="navbar__dropdown-header">Explore Categories</span>
+                    <div className="navbar__cat-tabs" role="tablist" aria-label="Category Groups">
+                      {([
+                        ['all', 'All'],
+                        ['cinema', 'Cinema'],
+                        ['dramas', 'Dramas'],
+                        ['animation', 'Anime'],
+                      ] as const).map(([key, label]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          role="tab"
+                          aria-selected={catFilter === key}
+                          className={`navbar__cat-tab ${catFilter === key ? 'navbar__cat-tab--active' : ''}`}
+                          onClick={() => setCatFilter(key)}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                     <Link
                       href="/search"
                       prefetch={false}
                       className="navbar__dropdown-all-link"
                       onClick={() => setCategoriesOpen(false)}
                     >
-                      Browse All <ChevronRight size={12} />
+                      Directory <ChevronRight size={12} />
                     </Link>
                   </div>
                   <div className="navbar__cat-sections">
-                    {CATEGORY_GROUPS.map(group => (
+                    {CATEGORY_GROUPS.filter(g => catFilter === 'all' || g.key === catFilter).map(group => (
                       <div key={group.key} className="navbar__cat-group">
-                        <div className="navbar__cat-group-label">{group.label}</div>
+                        {catFilter === 'all' && (
+                          <div className="navbar__cat-group-label">{group.label}</div>
+                        )}
                         <div className="navbar__cat-grid">
                           {group.ids.map(id => {
                             const cat = CATEGORIES[id];
@@ -200,7 +236,6 @@ export default function Navbar() {
                                 href={`/category/${id}`}
                                 prefetch={false}
                                 className={`navbar__cat-card ${active ? 'navbar__cat-card--active' : ''}`}
-                                style={{ '--cat-tone': visual?.tone ?? 'var(--accent)' } as CSSProperties}
                                 onClick={() => setCategoriesOpen(false)}
                               >
                                 <span className="navbar__cat-icon-box" aria-hidden="true">
@@ -210,6 +245,7 @@ export default function Navbar() {
                                   <span className="navbar__cat-title">{cat.shortName}</span>
                                   <span className="navbar__cat-sub">{visual?.subtitle ?? cat.type}</span>
                                 </span>
+                                <ChevronRight size={13} className="navbar__cat-chevron" aria-hidden="true" />
                               </Link>
                             );
                           })}
@@ -245,6 +281,14 @@ export default function Navbar() {
                 <div className="navbar__dropdown-menu navbar__dropdown-menu--genres">
                   <div className="navbar__dropdown-top">
                     <span className="navbar__dropdown-header">Browse By Genre</span>
+                    <Link
+                      href="/search"
+                      prefetch={false}
+                      className="navbar__dropdown-all-link"
+                      onClick={() => setGenresOpen(false)}
+                    >
+                      Advanced Filters <ChevronRight size={12} />
+                    </Link>
                   </div>
                   <div className="navbar__dropdown-grid">
                     {genres.length === 0 && <span className="navbar__dropdown-empty">Loading genres…</span>}
@@ -258,6 +302,7 @@ export default function Navbar() {
                       >
                         <span className="navbar__dropdown-dot" />
                         <span className="navbar__dropdown-label">{g.name}</span>
+                        <ChevronRight size={12} className="navbar__pill-chevron" aria-hidden="true" />
                       </Link>
                     ))}
                   </div>
@@ -267,10 +312,16 @@ export default function Navbar() {
           </nav>
 
           <div className="navbar__actions">
-            <Link href="/search" prefetch={false} className="navbar__search-capsule" aria-label="Search titles">
+            <button
+              type="button"
+              onClick={() => setSearchOpen(true)}
+              className="navbar__search-capsule"
+              aria-label="Quick search (Ctrl+K)"
+            >
               <Search size={15} />
               <span className="navbar__search-text">Search…</span>
-            </Link>
+              <kbd className="navbar__search-kbd">Ctrl K</kbd>
+            </button>
             <ThemeToggle />
             <button
               className="navbar__burger"
@@ -358,6 +409,7 @@ export default function Navbar() {
           <p className="mobile-nav__footnote">Movies &amp; series. Metadata by TMDB.</p>
         </div>
       )}
+      <CommandSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );
 }

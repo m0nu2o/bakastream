@@ -446,21 +446,29 @@ export async function getAnime(
   page = 1,
   type: 'all' | 'movie' | 'tv' = 'all',
   genre?: number,
-  year?: number
+  year?: number,
+  sort?: string
 ) {
   const baseGenres = genre ? `16,${genre}` : 16;
-  const minVotes = genre || year ? 10 : 25;
+  const isVoteSort = sort === 'vote';
+  const isRecentSort = sort === 'recent';
+  const minVotes = isVoteSort ? 120 : genre || year || isRecentSort ? 15 : 25;
   const extraExclude: Record<string, string> = !genre ? { without_genres: '10762' } : {};
+  const recentCutoff = new Date(Date.now() - 365 * 86400 * 1000).toISOString().slice(0, 10);
+
+  const movieSort = isVoteSort ? 'vote_average.desc' : 'popularity.desc';
+  const tvSort = isVoteSort ? 'vote_average.desc' : 'popularity.desc';
 
   if (type === 'movie') {
     const params: Record<string, string | number> = {
       page,
       with_genres: baseGenres,
       with_original_language: 'ja',
-      sort_by: 'popularity.desc',
+      sort_by: movieSort,
       'vote_count.gte': minVotes,
       ...extraExclude,
     };
+    if (isRecentSort && !year) params['primary_release_date.gte'] = recentCutoff;
     if (year) params.primary_release_year = year;
     const data = await tmdbFetch<{ results: RawMedia[] }>('/discover/movie', { params });
     return data.results.map(mapSummary);
@@ -471,10 +479,11 @@ export async function getAnime(
       page,
       with_genres: baseGenres,
       with_original_language: 'ja',
-      sort_by: 'popularity.desc',
+      sort_by: tvSort,
       'vote_count.gte': minVotes,
       ...extraExclude,
     };
+    if (isRecentSort && !year) params['first_air_date.gte'] = recentCutoff;
     if (year) params.first_air_date_year = year;
     const data = await tmdbFetch<{ results: RawMedia[] }>('/discover/tv', { params });
     return data.results.map(mapSummary);
@@ -487,9 +496,10 @@ export async function getAnime(
         page,
         with_genres: baseGenres,
         with_original_language: 'ja',
-        sort_by: 'popularity.desc',
+        sort_by: tvSort,
         'vote_count.gte': minVotes,
         ...extraExclude,
+        ...(isRecentSort && !year ? { 'first_air_date.gte': recentCutoff } : {}),
         ...(year ? { first_air_date_year: year } : {}),
       },
     }),
@@ -498,9 +508,10 @@ export async function getAnime(
         page,
         with_genres: baseGenres,
         with_original_language: 'ja',
-        sort_by: 'popularity.desc',
+        sort_by: movieSort,
         'vote_count.gte': minVotes,
         ...extraExclude,
+        ...(isRecentSort && !year ? { 'primary_release_date.gte': recentCutoff } : {}),
         ...(year ? { primary_release_year: year } : {}),
       },
     }),
@@ -517,7 +528,11 @@ export async function getAnime(
       seen.add(key);
       return true;
     })
-    .sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+    .sort((a, b) =>
+      isVoteSort
+        ? (b.rating || 0) - (a.rating || 0)
+        : (b.popularity || 0) - (a.popularity || 0)
+    );
   return combined.slice(0, 36);
 }
 
