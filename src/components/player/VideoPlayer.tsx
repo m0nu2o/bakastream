@@ -161,9 +161,11 @@ export default function VideoPlayer({
 
   const sameLangMirrors = useMemo(() => {
     const targetLang = selectedAudioKey || activeMirror?.langKey;
-    if (!targetLang) return mirrors;
-    const filtered = mirrors.filter(m => m.langKey === targetLang);
-    return filtered.length > 0 ? filtered : mirrors;
+    const filtered = targetLang ? mirrors.filter(m => m.langKey === targetLang) : mirrors;
+    const base = filtered.length > 0 ? filtered : mirrors;
+    // Enforce 480p minimum whenever at least one >= 480p mirror exists
+    const min480 = base.filter(m => !/^(360|240|144)p$/i.test((m.quality ?? '').trim()));
+    return min480.length > 0 ? min480 : base;
   }, [mirrors, selectedAudioKey, activeMirror?.langKey]);
 
   const currentQualityLabel = useMemo(() => {
@@ -274,14 +276,28 @@ export default function VideoPlayer({
         hls.loadSource(native.url);
         hls.attachMedia(video);
 
+        let minAllowedIndex = -1;
+        let highestValidIndex = -1;
         hls.on(HlsCtor.Events.MANIFEST_PARSED, () => {
           if (destroyed) return;
-          setLevels(
-            hls.levels
-              .map((l, index) => ({ height: l.height || 0, index }))
-              .filter(l => l.height > 0)
-              .sort((a, b) => b.height - a.height)
-          );
+          const allLevels = hls.levels
+            .map((l, index) => ({ height: l.height || 0, index }))
+            .filter(l => l.height > 0)
+            .sort((a, b) => b.height - a.height);
+          const hdUp = allLevels.filter(l => l.height >= 480);
+          const exposed = hdUp.length > 0 ? hdUp : allLevels;
+          setLevels(exposed);
+
+          if (hdUp.length > 0) {
+            highestValidIndex = hdUp[0].index;
+            minAllowedIndex = hdUp[hdUp.length - 1].index;
+            // Start in crisp HD (>= 720p or >= 480p) rather than starting on 360p
+            const initialLvl = hls.levels[hls.currentLevel];
+            if (!initialLvl || (initialLvl.height > 0 && initialLvl.height < 480)) {
+              hls.startLevel = highestValidIndex;
+              hls.nextLevel = highestValidIndex;
+            }
+          }
 
           if (hls.audioTracks && hls.audioTracks.length > 0) {
             setEmbeddedAudio(
@@ -313,6 +329,10 @@ export default function VideoPlayer({
           if (destroyed) return;
           const lvl = hls.levels[data.level];
           if (lvl?.height && lvl.height > 0) {
+            if (lvl.height < 480 && minAllowedIndex !== -1) {
+              hls.nextLevel = minAllowedIndex;
+              return;
+            }
             setDetectedHeight(lvl.height);
           }
         });

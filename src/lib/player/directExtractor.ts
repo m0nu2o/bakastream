@@ -100,7 +100,7 @@ function cdnPriorityScore(url: string): number {
 }
 
 function extractQualityFromUrl(url: string): { label?: string; bonus: number } {
-  const m = url.match(/(?:_|\/|-)(2160|1440|1080|720|480|360)[pP]?(?:\/|_|\.|&|$)/);
+  const m = url.match(/(?:_|\/|-)(2160|1440|1080|720|480|360|240|144)[pP]?(?:\/|_|\.|&|$)/);
   if (!m) return { bonus: 0 };
   const q = m[1];
   if (q === '2160') return { label: '4K', bonus: 8 };
@@ -108,7 +108,7 @@ function extractQualityFromUrl(url: string): { label?: string; bonus: number } {
   if (q === '1080') return { label: '1080p', bonus: 6 };
   if (q === '720') return { label: '720p', bonus: 4 };
   if (q === '480') return { label: '480p', bonus: 1 };
-  return { label: `${q}p`, bonus: 0 };
+  return { label: `${q}p`, bonus: -50 };
 }
 
 function canonicalAssetId(url: string): string {
@@ -265,7 +265,7 @@ export async function extractDirectStreams(params: {
       ? `tv/${params.id}/${params.season ?? 1}/${params.episode ?? 1}`
       : `movie/${params.id}`;
 
-  const cacheKey = `bakastream:direct:v2:${path}`;
+  const cacheKey = `bakastream:direct:v3:${path}`;
   try {
     const cachedRaw = window.sessionStorage.getItem(cacheKey);
     if (cachedRaw) {
@@ -405,6 +405,7 @@ export async function extractDirectStreams(params: {
       for (const cand of bucket) {
         if (phase2Candidates.length >= 6) break;
         const q = cand.quality ?? '';
+        if (/^(360|240|144)p$/i.test(q)) continue;
         if (q && !seenQuals.has(q)) {
           seenQuals.add(q);
           addPhase2(cand);
@@ -473,7 +474,7 @@ export async function extractDirectStreams(params: {
 
   authenticVerified.sort((a, b) => b.totalScore - a.totalScore);
 
-  const streams: DirectStreamOption[] = authenticVerified.map(
+  const rawStreams: DirectStreamOption[] = authenticVerified.map(
     ({ id, label, language, langKey, flag, nativeLabel, quality, url, streamType }) => ({
       id,
       label,
@@ -485,6 +486,16 @@ export async function extractDirectStreams(params: {
       url,
       streamType,
     })
+  );
+
+  // Drop < 480p mirrors whenever a >= 480p mirror exists for that language
+  const hasMin480ForLang = new Set(
+    rawStreams
+      .filter(s => !/^(360|240|144)p$/i.test((s.quality ?? '').trim()))
+      .map(s => s.langKey)
+  );
+  const streams = rawStreams.filter(
+    s => !hasMin480ForLang.has(s.langKey) || !/^(360|240|144)p$/i.test((s.quality ?? '').trim())
   );
 
   const langGroup = new Map<string, DirectStreamOption[]>();
