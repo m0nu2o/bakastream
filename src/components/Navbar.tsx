@@ -23,10 +23,9 @@ import ThemeToggle from './ThemeToggle';
 import BakaLogo from '@/components/BakaLogo';
 import CommandSearch from '@/components/CommandSearch';
 import { CategoryIcon } from '@/components/CategoryIcon';
-import { CATEGORY_GROUPS, CATEGORY_VISUALS } from '@/lib/categoryMeta';
 import { getGenres } from '@/lib/tmdb/client';
 import { TMDB_STATIC_GENRES } from '@/lib/tmdb/genres';
-import { CATEGORIES, listCategories } from '@/lib/categories';
+import { listCategories } from '@/lib/categories';
 import type { Genre } from '@/types';
 import './Navbar.css';
 
@@ -48,7 +47,6 @@ export default function Navbar() {
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const [genres, setGenres] = useState<Genre[]>(TMDB_STATIC_GENRES);
-  const [catFilter, setCatFilter] = useState<'all' | 'cinema' | 'dramas' | 'animation'>('all');
   const [searchOpen, setSearchOpen] = useState(false);
   const categories = listCategories();
   const categoriesRef = useRef<HTMLDivElement>(null);
@@ -190,68 +188,26 @@ export default function Navbar() {
               {categoriesOpen && (
                 <div className="navbar__dropdown-menu navbar__dropdown-menu--categories">
                   <div className="navbar__dropdown-top">
-                    <div className="navbar__cat-tabs" role="tablist" aria-label="Category Groups">
-                      {([
-                        ['all', 'All'],
-                        ['cinema', 'Cinema'],
-                        ['dramas', 'Dramas'],
-                        ['animation', 'Anime'],
-                      ] as const).map(([key, label]) => (
-                        <button
-                          key={key}
-                          type="button"
-                          role="tab"
-                          aria-selected={catFilter === key}
-                          className={`navbar__cat-tab ${catFilter === key ? 'navbar__cat-tab--active' : ''}`}
-                          onClick={() => setCatFilter(key)}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                    <Link
-                      href="/search"
-                      prefetch={false}
-                      className="navbar__dropdown-all-link"
-                      onClick={() => setCategoriesOpen(false)}
-                    >
-                      Directory <ChevronRight size={12} />
-                    </Link>
+                    <span className="navbar__dropdown-header">Browse Categories</span>
                   </div>
-                  <div className="navbar__cat-sections">
-                    {CATEGORY_GROUPS.filter(g => catFilter === 'all' || g.key === catFilter).map(group => (
-                      <div key={group.key} className="navbar__cat-group">
-                        {catFilter === 'all' && (
-                          <div className="navbar__cat-group-label">{group.label}</div>
-                        )}
-                        <div className="navbar__cat-grid">
-                          {group.ids.map(id => {
-                            const cat = CATEGORIES[id];
-                            if (!cat) return null;
-                            const visual = CATEGORY_VISUALS[id];
-                            const active = pathname === `/category/${id}`;
-                            return (
-                              <Link
-                                key={id}
-                                href={`/category/${id}`}
-                                prefetch={false}
-                                className={`navbar__cat-card ${active ? 'navbar__cat-card--active' : ''}`}
-                                onClick={() => setCategoriesOpen(false)}
-                              >
-                                <span className="navbar__cat-icon-box" aria-hidden="true">
-                                  <CategoryIcon id={id} size={15} />
-                                </span>
-                                <span className="navbar__cat-text">
-                                  <span className="navbar__cat-title">{cat.shortName}</span>
-                                  <span className="navbar__cat-sub">{visual?.subtitle ?? cat.type}</span>
-                                </span>
-                                <ChevronRight size={13} className="navbar__cat-chevron" aria-hidden="true" />
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    ))}
+                  <div className="navbar__cat-grid">
+                    {categories.map(cat => {
+                      const active = pathname === `/category/${cat.id}`;
+                      return (
+                        <Link
+                          key={cat.id}
+                          href={`/category/${cat.id}`}
+                          prefetch={false}
+                          className={`navbar__cat-pill ${active ? 'navbar__cat-pill--active' : ''}`}
+                          onClick={() => setCategoriesOpen(false)}
+                        >
+                          <span className="navbar__cat-icon" aria-hidden="true">
+                            <CategoryIcon id={cat.id} size={14} />
+                          </span>
+                          <span className="navbar__cat-name">{cat.shortName}</span>
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -316,11 +272,10 @@ export default function Navbar() {
               type="button"
               onClick={() => setSearchOpen(true)}
               className="navbar__search-capsule"
-              aria-label="Quick search (Ctrl+K)"
+              aria-label="Search titles"
             >
               <Search size={15} />
-              <span className="navbar__search-text">Search…</span>
-              <kbd className="navbar__search-kbd">Ctrl K</kbd>
+              <span className="navbar__search-text">Search</span>
             </button>
             <ThemeToggle />
             <button

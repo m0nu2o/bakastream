@@ -39,6 +39,8 @@
   scroll-snap-type: x proximity;
   padding: 0.65rem clamp(1rem, 4vw, 3.5rem) 1.25rem;
   scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 28px, #000 calc(100% - 28px), transparent 100%);
 }
 .media-row__scroller::-webkit-scrollbar {
   display: none;

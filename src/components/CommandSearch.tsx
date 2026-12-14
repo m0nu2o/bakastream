@@ -236,9 +236,8 @@ export default function CommandSearch({ open, onClose }: Props) {
         </div>
 
         <div className="cmdk-footer">
-          <span>↑↓ navigate · Enter open</span>
           <Link href={searchAllHref} prefetch={false} className="cmdk-all-btn" onClick={onClose}>
-            {trimmed ? `View all results for "${trimmed}"` : 'Open full search'}
+            {trimmed ? `View all results for "${trimmed}"` : 'Browse full search'}
             <ArrowRight size={13} />
           </Link>
         </div>

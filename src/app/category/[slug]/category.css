@@ -80,9 +80,11 @@
   align-items: center;
   gap: 0.45rem;
   overflow-x: auto;
-  padding: 2px 2px 4px;
+  padding: 2px 32px 4px 2px;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  -webkit-mask-image: linear-gradient(to right, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 90%, transparent 100%);
 }
 
 .cat-hero__rail::-webkit-scrollbar {

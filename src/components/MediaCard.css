@@ -29,13 +29,13 @@
 }
 
 .media-card:hover {
-  transform: translateY(-6px);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65), 0 0 22px -4px var(--accent-subtle, rgba(240, 24, 32, 0.32));
-  border-color: color-mix(in srgb, var(--accent) 45%, rgba(255, 255, 255, 0.24));
+  transform: translateY(-7px) scale(1.015);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.72), 0 0 28px -4px var(--accent-subtle, rgba(240, 24, 32, 0.38));
+  border-color: color-mix(in srgb, var(--accent) 55%, rgba(255, 255, 255, 0.25));
 }
 
 .media-card:active {
-  transform: translateY(-2px) scale(0.985);
+  transform: translateY(-2px) scale(0.98);
   transition-duration: 75ms;
 }
 
@@ -93,12 +93,12 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.34s var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: transform 0.42s var(--ease-snappy, cubic-bezier(0.22, 1, 0.36, 1));
   will-change: transform;
 }
 
 .media-card:hover .media-card__img {
-  transform: scale(1.05);
+  transform: scale(1.07);
 }
 
 /* Smooth Dark Cinematic Vignette Overlay on Hover */
@@ -201,12 +201,13 @@
 .media-card:hover .media-card__play-btn {
   opacity: 1;
   transform: scale(1) translateY(0);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 0 6px color-mix(in srgb, var(--accent) 26%, transparent);
 }
 
 .media-card__play-btn:hover {
-  transform: scale(1.1) translateY(0);
+  transform: scale(1.14) translateY(0);
   background: var(--accent-hover, #FF1A75);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6), 0 0 26px var(--accent, #F70063);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65), 0 0 0 8px color-mix(in srgb, var(--accent) 32%, transparent);
 }
 
 /* Info Block (Bottom Inset) */

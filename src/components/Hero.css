@@ -14,8 +14,19 @@
 .hero__backdrop {
   object-fit: cover;
   object-position: center 25%;
-  animation: hero-fade 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  animation:
+    hero-fade 0.75s cubic-bezier(0.16, 1, 0.3, 1),
+    hero-kenburns 18s ease-in-out 0.8s infinite alternate;
   will-change: transform, opacity;
+}
+
+@keyframes hero-kenburns {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.055);
+  }
 }
 
 @keyframes hero-fade {
@@ -187,8 +198,8 @@
 
 .hero__watch-btn:hover {
   background: var(--accent-hover, #F43F5E);
-  transform: translateY(-2px) scale(1.02);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 16px var(--accent-subtle);
+  transform: translateY(-2px) scale(1.035);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55), 0 0 0 5px color-mix(in srgb, var(--accent) 26%, transparent);
 }
 
 .hero__watch-btn:active {
@@ -292,8 +303,8 @@
 .hero__arrow:hover {
   background: var(--accent);
   border-color: var(--accent);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px var(--accent-subtle);
+  transform: translateY(-2px) scale(1.08);
+  box-shadow: 0 8px 22px var(--accent-subtle);
 }
 
 .hero__arrow:active {

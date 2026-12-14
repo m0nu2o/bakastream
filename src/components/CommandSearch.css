@@ -245,7 +245,7 @@
 .cmdk-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding: 10px 14px;
   border-top: 1px solid var(--border-color);
   background: color-mix(in srgb, var(--bg-primary) 55%, transparent);
