@@ -5,6 +5,7 @@ const UPSTREAM_SERVERS: Record<string, string> = {
   fast: 'https://vidfast.vc',
   vidfast: 'https://vidfast.vc',
   vidlink: 'https://vidlink.pro',
+  'vidsrc-pm': 'https://vidprime.top',
   'vidsrc-sh': 'https://vidsrc.sh',
   'vidsrc-su': 'https://vidsrc.su',
   '2embed': 'https://www.2embed.cc',
@@ -420,8 +421,35 @@ async function handleProxy(
       ? 'public, max-age=60, must-revalidate'
       : 'no-store';
 
+    if (!isStaticAsset && upstreamRes.status >= 500 && (ct.includes('text/html') || ct.includes('text/plain'))) {
+      return new NextResponse(
+        `<!doctype html><html data-shield-error="${upstreamRes.status}"><body>Upstream Error ${upstreamRes.status}</body></html>`,
+        {
+          status: 502,
+          headers: {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Content-Security-Policy': SHIELD_CSP,
+            'Cache-Control': 'no-store',
+          },
+        }
+      );
+    }
+
     if (ct.includes('text/html')) {
       const rawHtml = await upstreamRes.text();
+      if (/<title>\s*50[0234]\b/i.test(rawHtml) || /error code:\s*5\d\d/i.test(rawHtml)) {
+        return new NextResponse(
+          `<!doctype html><html data-shield-error="502"><body>Upstream Error 502</body></html>`,
+          {
+            status: 502,
+            headers: {
+              'Content-Type': 'text/html; charset=utf-8',
+              'Content-Security-Policy': SHIELD_CSP,
+              'Cache-Control': 'no-store',
+            },
+          }
+        );
+      }
       const rewritten = rewriteEmbedHtml(rawHtml, server, upstreamBase, subPath);
       return new NextResponse(rewritten, {
         status: upstreamRes.status,
@@ -500,6 +528,13 @@ async function handleProxy(
 }
 
 export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ server: string; path?: string[] }> }
+) {
+  return handleProxy(request, context);
+}
+
+export async function HEAD(
   request: NextRequest,
   context: { params: Promise<{ server: string; path?: string[] }> }
 ) {

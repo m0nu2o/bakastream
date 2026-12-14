@@ -390,6 +390,14 @@ export async function discover({ type = 'movie', genre, year, sortBy, page = 1 }
     include_adult: 'false',
   };
   if (genre) params.with_genres = genre;
+  if (type === 'tv') {
+    if (!genre || ![10763, 10764, 10767].includes(genre)) {
+      params.without_genres = '10763,10767,10764';
+    }
+    if (!sortBy || sortBy === 'popularity.desc') {
+      params['vote_count.gte'] = 15;
+    }
+  }
   if (year) {
     if (type === 'movie') {
       params.primary_release_date_year = year;
@@ -441,13 +449,17 @@ export async function getAnime(
   year?: number
 ) {
   const baseGenres = genre ? `16,${genre}` : 16;
+  const minVotes = genre || year ? 10 : 25;
+  const extraExclude: Record<string, string> = !genre ? { without_genres: '10762' } : {};
+
   if (type === 'movie') {
     const params: Record<string, string | number> = {
       page,
       with_genres: baseGenres,
       with_original_language: 'ja',
       sort_by: 'popularity.desc',
-      'vote_count.gte': 10,
+      'vote_count.gte': minVotes,
+      ...extraExclude,
     };
     if (year) params.primary_release_year = year;
     const data = await tmdbFetch<{ results: RawMedia[] }>('/discover/movie', { params });
@@ -460,7 +472,8 @@ export async function getAnime(
       with_genres: baseGenres,
       with_original_language: 'ja',
       sort_by: 'popularity.desc',
-      'vote_count.gte': 10,
+      'vote_count.gte': minVotes,
+      ...extraExclude,
     };
     if (year) params.first_air_date_year = year;
     const data = await tmdbFetch<{ results: RawMedia[] }>('/discover/tv', { params });
@@ -475,7 +488,8 @@ export async function getAnime(
         with_genres: baseGenres,
         with_original_language: 'ja',
         sort_by: 'popularity.desc',
-        'vote_count.gte': 10,
+        'vote_count.gte': minVotes,
+        ...extraExclude,
         ...(year ? { first_air_date_year: year } : {}),
       },
     }),
@@ -485,7 +499,8 @@ export async function getAnime(
         with_genres: baseGenres,
         with_original_language: 'ja',
         sort_by: 'popularity.desc',
-        'vote_count.gte': 10,
+        'vote_count.gte': minVotes,
+        ...extraExclude,
         ...(year ? { primary_release_year: year } : {}),
       },
     }),
@@ -494,10 +509,16 @@ export async function getAnime(
   const tvItems = tvData.status === 'fulfilled' ? tvData.value.results.map(mapSummary) : [];
   const movieItems = movieData.status === 'fulfilled' ? movieData.value.results.map(mapSummary) : [];
 
-  const combined = [...tvItems, ...movieItems].sort(
-    (a, b) => (b.popularity || 0) - (a.popularity || 0)
-  );
-  return combined.slice(0, 24);
+  const seen = new Set<string>();
+  const combined = [...tvItems, ...movieItems]
+    .filter(item => {
+      const key = `${item.type}-${item.id}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+  return combined.slice(0, 36);
 }
 
 export async function getHindiMovies(page = 1) {
@@ -529,7 +550,7 @@ export async function getHindiSerials(page = 1) {
     params: {
       page,
       with_original_language: 'hi',
-      with_genres: 10766,
+      without_genres: '16,10763',
       sort_by: 'popularity.desc',
     },
   });

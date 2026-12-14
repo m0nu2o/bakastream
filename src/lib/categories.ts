@@ -209,7 +209,7 @@ export const CATEGORIES: Record<string, CategoryDefinition> = {
     icon: '📻',
     params: {
       with_original_language: 'hi',
-      with_genres: 10766,
+      without_genres: '16,10763',
       sort_by: 'popularity.desc',
     },
   },

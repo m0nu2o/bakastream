@@ -13,7 +13,7 @@ export const metadata: Metadata = {
   alternates: { canonical: '/anime' },
 };
 
-export const revalidate = 900;
+export const dynamic = 'force-dynamic';
 
 const SKELETONS = Array.from({ length: 18 });
 

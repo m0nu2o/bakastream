@@ -260,7 +260,7 @@ export default function WatchClient({
                     nextServer,
                     [nextServer, ...Array.from(DIRECT_PLAYER_SERVERS)],
                     mediaCategory
-                  ) ?? (isAnimeGenre ? 'vidsrc-pm-anime' : 'vidsrc-pm'));
+                  ) ?? (isAnimeGenre ? 'vidrock-anime' : 'vidrock'));
             const fallbackObj = compatibleServers.find(s => s.id === fallbackServerId);
             const fallbackInfo = await resolveStream({
               type: content.type,
@@ -516,8 +516,8 @@ export default function WatchClient({
           ? option.targetServerId
           : DIRECT_PLAYER_SERVERS.has(server)
             ? isAnime
-              ? 'vidsrc-pm-anime'
-              : 'vidsrc-pm'
+              ? 'vidrock-anime'
+              : 'vidrock'
             : server;
 
       if (targetServer !== server) {
@@ -555,7 +555,7 @@ export default function WatchClient({
       ['nova', 'nova-anime', 'nextgen-anime'],
       mediaCategory
     );
-    const target = nextFallback ?? (isAnime ? 'vidsrc-pm-anime' : 'vidsrc-pm');
+    const target = nextFallback ?? (isAnime ? 'vidrock-anime' : 'vidrock');
     const targetName = compatibleServers.find(s => s.id === target)?.name ?? target;
     setServer(target);
     showSmartBanner(`⚡ Direct stream interrupted — switched to ${targetName}`);
@@ -577,7 +577,7 @@ export default function WatchClient({
 
   const handleSwitchToHighQuality = useCallback(() => {
     const target = isAnime ? 'vidrock-anime' : 'vidrock';
-    const fallback = isAnime ? 'vidsrc-pm-anime' : 'vidsrc-pm';
+    const fallback = isAnime ? 'vidzee-anime' : 'vidzee';
     const chosen = ProviderTelemetry.isInCooldown(target) ? fallback : target;
     showSmartBanner('⚡ Switched to 1080p / 4K stream');
     handleServerChange(chosen);
@@ -700,7 +700,7 @@ export default function WatchClient({
             'No configured provider could supply playback for this title. Please try another streaming server.'
           }
           actionLabel="Try another server"
-          onRetry={() => handleServerChange(isAnime ? 'nextgen-anime' : 'vidsrc-pm')}
+          onRetry={() => handleServerChange(isAnime ? 'nextgen-anime' : 'vidrock')}
         />
         <LuminaServerDeck {...deckProps} />
       </div>
@@ -1161,10 +1161,25 @@ function EmbedStage({
   }, [activeServer, autoSwitch, mediaCategory, compatibleServers, onServerChange, onTelemetryChange]);
 
   const handleIframeLoad = useCallback(() => {
+    try {
+      const doc = iframeRef.current?.contentDocument;
+      if (doc) {
+        const snippet = doc.body?.textContent?.slice(0, 500) ?? '';
+        const isShieldError =
+          doc.documentElement?.hasAttribute('data-shield-error') ||
+          /500 Internal Server Error|502 Bad Gateway|error code:\s*5\d\d|Upstream Error/i.test(snippet);
+        if (isShieldError) {
+          handleIframeError();
+          return;
+        }
+      }
+    } catch {
+      // Cross-origin iframe; browser handled load normally
+    }
     const elapsed = Math.max(15, Math.round(performance.now() - embedMountedAtRef.current));
     ProviderTelemetry.recordSuccess(activeServer, elapsed, mediaCategory);
     onTelemetryChange();
-  }, [activeServer, mediaCategory, onTelemetryChange]);
+  }, [activeServer, handleIframeError, mediaCategory, onTelemetryChange]);
 
   const embedDeckProps = {
     servers: compatibleServers,
@@ -1196,7 +1211,7 @@ function EmbedStage({
           onRetry={() => {
             triedServersRef.current = [];
             setFailed(false);
-            onServerChange(isAnime ? 'nextgen-anime' : 'vidsrc-pm');
+            onServerChange(isAnime ? 'nextgen-anime' : 'vidrock');
           }}
         />
         <LuminaServerDeck {...embedDeckProps} />
