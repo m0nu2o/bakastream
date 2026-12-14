@@ -140,7 +140,7 @@
 .hero__badge--hd {
   background: var(--accent);
   border-color: var(--accent);
-  color: #ffffff;
+  color: var(--accent-ink, #ffffff);
 }
 
 .hero__genre-tag {

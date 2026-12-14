@@ -70,11 +70,6 @@
   color: var(--accent);
 }
 
-:root[data-theme="obsidian"] .trending-showcase__tab--active .trending-showcase__tab-icon,
-:root[data-theme="champagne"] .trending-showcase__tab--active .trending-showcase__tab-icon {
-  color: var(--showcase-tab-active-text);
-}
-
 /* ── 2. Scrollable Genre Filter Pills (Centered on Desktop) ── */
 .trending-showcase__genres-container {
   width: 100%;

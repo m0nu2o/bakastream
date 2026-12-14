@@ -49,10 +49,7 @@ export default function ThemeToggle() {
       {open && (
         <div className="theme-popover" role="dialog" aria-label="Theme selector">
           <div className="theme-popover__header">
-            <div className="theme-popover__title-wrap">
-              <span className="theme-popover__title">Dual-Tone Themes</span>
-              <span className="theme-popover__sub">Active: {activeThemeObj.name}</span>
-            </div>
+            <span className="theme-popover__title">Theme</span>
           </div>
 
           <div className="theme-popover__list">
@@ -84,15 +81,7 @@ export default function ThemeToggle() {
                     />
                   </div>
 
-                  <div className="theme-popover__details">
-                    <div className="theme-popover__name-row">
-                      <span className="theme-popover__name">{opt.name}</span>
-                      <span className={`theme-popover__badge theme-popover__badge--${opt.id}`}>
-                        {opt.badge}
-                      </span>
-                    </div>
-                    <span className="theme-popover__desc">{opt.description}</span>
-                  </div>
+                  <span className="theme-popover__name">{opt.name}</span>
 
                   {isSelected && (
                     <div className="theme-popover__check">

@@ -15,40 +15,32 @@ export type ThemeId = 'dark' | 'obsidian' | 'champagne';
 export interface ThemeOption {
   id: ThemeId;
   name: string;
-  badge: string;
   accent: string;
   secondaryAccent: string;
   bgPrimary: string;
-  description: string;
 }
 
 export const THEME_OPTIONS: ThemeOption[] = [
   {
     id: 'dark',
-    name: 'Crimson Charcoal',
-    badge: 'DUAL TONE',
+    name: 'Crimson',
     accent: '#F01820',
     secondaryAccent: '#D3D3D3',
     bgPrimary: '#29252B',
-    description: 'Charcoal #29252B · Crimson Red #F01820 · Light Grey #D3D3D3',
   },
   {
     id: 'obsidian',
-    name: 'Obsidian Cyan',
-    badge: 'DUAL TONE',
-    accent: '#00D1FF',
-    secondaryAccent: '#CBD5E1',
-    bgPrimary: '#0B111A',
-    description: 'Deep Obsidian #0B111A · Ice Cyan #00D1FF · Mist Silver',
+    name: 'Cobalt',
+    accent: '#0095FF',
+    secondaryAccent: '#D8E2EE',
+    bgPrimary: '#161D29',
   },
   {
     id: 'champagne',
-    name: 'Onyx & Champagne',
-    badge: 'DUAL TONE',
+    name: 'Gold',
     accent: '#F5A623',
-    secondaryAccent: '#E8E2D6',
-    bgPrimary: '#16141A',
-    description: 'Warm Onyx #16141A · Champagne Gold #F5A623 · Alabaster',
+    secondaryAccent: '#E6DFD3',
+    bgPrimary: '#1E1B18',
   },
 ];
 
