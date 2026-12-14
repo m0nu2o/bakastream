@@ -46,7 +46,7 @@
 
 .footer-top__logo:hover .bakastream-logo-icon {
   transform: scale(1.08) rotate(-1.5deg);
-  filter: drop-shadow(0 0 10px rgba(247, 0, 99, 0.7));
+  filter: drop-shadow(0 0 10px var(--accent-subtle, rgba(240, 24, 32, 0.65)));
 }
 
 .footer-top__logo-text {
@@ -103,6 +103,37 @@
   padding: 1.25rem clamp(1rem, 4vw, 3.5rem);
   box-sizing: border-box;
   transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+/* Crimson Charcoal dual-tone light-grey bottom band matching reference layout */
+:root[data-theme="dark"][data-mode="dark"] .footer-strip {
+  background: #D3D3D3;
+  color: #29252B;
+  border-top-color: rgba(41, 37, 43, 0.16);
+}
+
+:root[data-theme="dark"][data-mode="dark"] .footer-strip__label,
+:root[data-theme="dark"][data-mode="dark"] .footer-strip__link,
+:root[data-theme="dark"][data-mode="dark"] .footer-strip__contact {
+  color: #29252B;
+}
+
+:root[data-theme="dark"][data-mode="dark"] .footer-strip__legal,
+:root[data-theme="dark"][data-mode="dark"] .footer-strip__copy {
+  color: #48424D;
+}
+
+:root[data-theme="dark"][data-mode="dark"] .footer-strip__circle-btn {
+  background: rgba(41, 37, 43, 0.08);
+  color: #29252B;
+  border-color: rgba(41, 37, 43, 0.24);
+  box-shadow: none;
+}
+
+:root[data-theme="dark"][data-mode="dark"] .footer-strip__circle-btn:hover {
+  background: #F01820;
+  border-color: #F01820;
+  color: #FFFFFF;
 }
 
 .footer-strip__inner {

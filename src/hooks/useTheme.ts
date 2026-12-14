@@ -8,13 +8,7 @@ const LEGACY_STORAGE_KEY_V10 = 'bakastream-theme-v10';
 const LEGACY_STORAGE_KEY_V9 = 'bakastream-theme-v9';
 const LEGACY_STORAGE_KEY_V8 = 'bakastream-theme-v8';
 
-export type ThemeId =
-  | 'dark'
-  | 'cyberpunk'
-  | 'solo'
-  | 'emerald'
-  | 'solar'
-  | 'midnight';
+export type ThemeId = 'dark' | 'obsidian' | 'champagne';
 
 export type ThemeMode = 'dark' | 'light';
 
@@ -24,7 +18,7 @@ export interface ThemeOption {
   badge: string;
   accent: string;
   accentLight: string;
-  secondaryAccent?: string;
+  secondaryAccent: string;
   bgDark: string;
   bgLight: string;
   description: string;
@@ -33,80 +27,51 @@ export interface ThemeOption {
 export const THEME_OPTIONS: ThemeOption[] = [
   {
     id: 'dark',
-    name: 'Cinema Red',
-    badge: 'DEFAULT',
-    accent: '#F70063',
-    accentLight: '#E11D48',
-    secondaryAccent: '#FB7185',
-    bgDark: '#0B0C10',
-    bgLight: '#F8F9FA',
-    description: 'Cinematic dark canvas with signature hot rose crimson accents',
+    name: 'Crimson Charcoal',
+    badge: 'DUAL TONE',
+    accent: '#F01820',
+    accentLight: '#D9141C',
+    secondaryAccent: '#D3D3D3',
+    bgDark: '#29252B',
+    bgLight: '#D3D3D3',
+    description: 'Charcoal #29252B, Crimson Red #F01820 & Light Grey #D3D3D3',
   },
   {
-    id: 'midnight',
-    name: 'Midnight OLED',
-    badge: 'OLED',
-    accent: '#F70063',
-    accentLight: '#E11D48',
-    secondaryAccent: '#FB7185',
-    bgDark: '#000000',
-    bgLight: '#F8F9FA',
-    description: 'True pitch black #000000 contrast with luminous crimson glow',
-  },
-  {
-    id: 'solo',
-    name: 'Deep Sapphire',
-    badge: 'SAPPHIRE',
-    accent: '#0EA5E9',
+    id: 'obsidian',
+    name: 'Obsidian Cyan',
+    badge: 'DUAL TONE',
+    accent: '#00D1FF',
     accentLight: '#0284C7',
-    secondaryAccent: '#38BDF8',
-    bgDark: '#050811',
-    bgLight: '#F8F9FA',
-    description: 'Abyssal night navy with refined electric cyan-sapphire accents',
+    secondaryAccent: '#CBD5E1',
+    bgDark: '#10141C',
+    bgLight: '#CBD5E1',
+    description: 'Deep Obsidian #10141C, Ice Cyan #00D1FF & Mist Silver',
   },
   {
-    id: 'emerald',
-    name: 'Nordic Spruce',
-    badge: 'EMERALD',
-    accent: '#10B981',
-    accentLight: '#059669',
-    secondaryAccent: '#34D399',
-    bgDark: '#050D0A',
-    bgLight: '#F8F9FA',
-    description: 'Deep spruce canvas with sophisticated emerald highlights',
-  },
-  {
-    id: 'solar',
-    name: 'Warm Amber',
-    badge: 'AMBER',
-    accent: '#F59E0B',
+    id: 'champagne',
+    name: 'Onyx & Champagne',
+    badge: 'DUAL TONE',
+    accent: '#F5A623',
     accentLight: '#D97706',
-    secondaryAccent: '#FBBF24',
-    bgDark: '#0D0A07',
-    bgLight: '#F8F9FA',
-    description: 'Charcoal carbon surface with warm golden amber tones',
-  },
-  {
-    id: 'cyberpunk',
-    name: 'Amethyst Violet',
-    badge: 'VIOLET',
-    accent: '#A855F7',
-    accentLight: '#9333EA',
-    secondaryAccent: '#C084FC',
-    bgDark: '#0A0815',
-    bgLight: '#F8F9FA',
-    description: 'Subtle midnight violet with sleek amethyst accents',
+    secondaryAccent: '#E4E0D8',
+    bgDark: '#1B191C',
+    bgLight: '#E4E0D8',
+    description: 'Matte Onyx #1B191C, Champagne Gold #F5A623 & Ivory Stone',
   },
 ];
 
-const VALID_THEMES = new Set<ThemeId>([
-  'dark',
-  'cyberpunk',
-  'solo',
-  'emerald',
-  'solar',
-  'midnight',
-]);
+const VALID_THEMES = new Set<ThemeId>(['dark', 'obsidian', 'champagne']);
+
+const LEGACY_THEME_MAP: Record<string, ThemeId> = {
+  dark: 'dark',
+  midnight: 'dark',
+  cyberpunk: 'obsidian',
+  solo: 'obsidian',
+  emerald: 'obsidian',
+  obsidian: 'obsidian',
+  solar: 'champagne',
+  champagne: 'champagne',
+};
 
 export function useTheme() {
   const [theme, setThemeState] = useState<ThemeId>('dark');
@@ -131,8 +96,8 @@ export function useTheme() {
       if (storedTheme === 'light') {
         initialTheme = 'dark';
         initialMode = 'light';
-      } else if (storedTheme && VALID_THEMES.has(storedTheme as ThemeId)) {
-        initialTheme = storedTheme as ThemeId;
+      } else if (storedTheme && LEGACY_THEME_MAP[storedTheme]) {
+        initialTheme = LEGACY_THEME_MAP[storedTheme];
       }
 
       setThemeState(initialTheme);

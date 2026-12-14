@@ -86,6 +86,7 @@ export default function ThemeToggle() {
             {THEME_OPTIONS.map(opt => {
               const isSelected = mounted && theme === opt.id;
               const previewBg = isDark ? opt.bgDark : opt.bgLight;
+              const previewSecondary = isDark ? opt.secondaryAccent : opt.bgDark;
               const previewAccent = isDark ? opt.accent : opt.accentLight;
 
               return (
@@ -106,6 +107,10 @@ export default function ThemeToggle() {
                       borderColor: isSelected ? previewAccent : 'var(--border-color)',
                     }}
                   >
+                    <span
+                      className="theme-popover__preview-secondary"
+                      style={{ background: previewSecondary }}
+                    />
                     <span
                       className="theme-popover__preview-accent"
                       style={{ background: previewAccent }}

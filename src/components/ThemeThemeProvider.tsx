@@ -11,10 +11,12 @@ const LEGACY_STORAGE_V9 = 'bakastream-theme-v9';
 
 export default function ThemeThemeProvider() {
   const code = `(function(){try{
-    var v=['dark','cyberpunk','solo','emerald','solar','midnight'];
+    var v=['dark','obsidian','champagne'];
+    var map={dark:'dark',midnight:'dark',cyberpunk:'obsidian',solo:'obsidian',emerald:'obsidian',obsidian:'obsidian',solar:'champagne',champagne:'champagne'};
     var t=localStorage.getItem('${STORAGE_THEME_KEY}')||localStorage.getItem('${LEGACY_STORAGE_V10}')||localStorage.getItem('${LEGACY_STORAGE_V9}')||'dark';
     var m=localStorage.getItem('${STORAGE_MODE_KEY}')||'dark';
     if(t==='light'){t='dark';m='light';}
+    t=map[t]||t;
     if(v.indexOf(t)===-1){t='dark';}
     if(m!=='light'&&m!=='dark'){m='dark';}
     document.documentElement.setAttribute('data-theme',t);

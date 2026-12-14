@@ -15,7 +15,7 @@
     left: 0;
     right: 0;
     z-index: 95;
-    background: rgba(11, 12, 16, 0.88);
+    background: color-mix(in srgb, var(--bg-secondary) 92%, transparent);
     backdrop-filter: blur(24px) saturate(180%);
     -webkit-backdrop-filter: blur(24px) saturate(180%);
     border-top: 1px solid var(--border-color);
@@ -29,26 +29,6 @@
     background: rgba(255, 255, 255, 0.92);
     box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.06);
     border-top-color: var(--border-color);
-  }
-
-  :root[data-theme="midnight"] .mobile-bottom-bar {
-    background: rgba(0, 0, 0, 0.95);
-  }
-
-  :root[data-theme="cyberpunk"] .mobile-bottom-bar {
-    background: rgba(10, 8, 21, 0.92);
-  }
-
-  :root[data-theme="solo"] .mobile-bottom-bar {
-    background: rgba(5, 8, 17, 0.92);
-  }
-
-  :root[data-theme="emerald"] .mobile-bottom-bar {
-    background: rgba(5, 13, 10, 0.92);
-  }
-
-  :root[data-theme="solar"] .mobile-bottom-bar {
-    background: rgba(13, 10, 7, 0.92);
   }
 
   .mobile-bottom-bar__inner {
