@@ -29,25 +29,23 @@
   }
 }
 
-/* Multi-stop cinematic gradients for deep contrast */
+/* Multi-stop cinematic gradients for deep contrast & crystal-clear artwork */
 .hero__shade {
   position: absolute;
   inset: 0;
   background:
     linear-gradient(
       180deg,
-      rgba(16, 20, 28, 0.42) 0%,
-      rgba(16, 20, 28, 0.06) 28%,
-      rgba(16, 20, 28, 0.35) 58%,
-      rgba(16, 20, 28, 0.82) 84%,
+      rgba(0, 0, 0, 0.22) 0%,
+      transparent 28%,
+      rgba(0, 0, 0, 0.28) 62%,
       var(--bg-primary, #29252B) 100%
     ),
     linear-gradient(
       90deg,
-      rgba(16, 20, 28, 0.94) 0%,
-      rgba(16, 20, 28, 0.7) 42%,
-      rgba(16, 20, 28, 0.2) 75%,
-      rgba(16, 20, 28, 0.08) 100%
+      var(--hero-scrim-side, rgba(41, 37, 43, 0.92)) 0%,
+      var(--hero-scrim-mid, rgba(41, 37, 43, 0.56)) 40%,
+      transparent 76%
     );
   z-index: 2;
   pointer-events: none;
@@ -106,7 +104,7 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-bottom: 1.1rem;
-  color: #c4c4d4;
+  color: var(--dual-tone-light, #D3D3D3);
   font-size: 13px;
 }
 
@@ -146,7 +144,7 @@
 }
 
 .hero__genre-tag {
-  color: #a5a5bb;
+  color: var(--dual-tone-light, #D3D3D3);
   font-size: 13px;
   font-weight: 500;
 }
@@ -154,7 +152,7 @@
 .hero__overview {
   font-size: 14.5px;
   line-height: 1.6;
-  color: #c5c5d6;
+  color: var(--dual-tone-light, #D3D3D3);
   margin: 0 0 1.6rem;
   max-width: 620px;
   display: -webkit-box;
@@ -316,86 +314,18 @@
 }
 
 /* ─────────────────────────────────────────────────────────────
-   CRIMSON CHARCOAL (#29252B + #F01820 + #D3D3D3) DUAL-TONE HERO
+   THEME HERO ADAPTATIONS (CLEAR POSTERS + SHARP DUAL-TONE TEXT)
    ───────────────────────────────────────────────────────────── */
 
-:root[data-theme="dark"][data-mode="dark"] .hero {
-  background: #D3D3D3;
+.hero__badge {
+  border-color: color-mix(in srgb, var(--dual-tone-light, #D3D3D3) 28%, transparent);
+  background: color-mix(in srgb, var(--dual-tone-light, #D3D3D3) 12%, transparent);
+  color: var(--dual-tone-light, #D3D3D3);
 }
 
-:root[data-theme="dark"][data-mode="dark"] .hero__shade {
-  background:
-    linear-gradient(
-      180deg,
-      rgba(211, 211, 211, 0.42) 0%,
-      rgba(211, 211, 211, 0.08) 28%,
-      rgba(211, 211, 211, 0.16) 62%,
-      rgba(41, 37, 43, 0.82) 88%,
-      #29252B 100%
-    ),
-    linear-gradient(
-      90deg,
-      rgba(211, 211, 211, 0.94) 0%,
-      rgba(211, 211, 211, 0.78) 40%,
-      rgba(211, 211, 211, 0.22) 74%,
-      rgba(211, 211, 211, 0.06) 100%
-    );
-}
-
-:root[data-theme="dark"][data-mode="dark"] .hero__title {
-  color: #29252B;
-  text-shadow: 0 2px 18px rgba(211, 211, 211, 0.75);
-}
-
-:root[data-theme="dark"][data-mode="dark"] .hero__meta {
-  color: #3B353F;
-}
-
-:root[data-theme="dark"][data-mode="dark"] .hero__meta-item--rating {
-  color: #29252B;
-}
-
-:root[data-theme="dark"][data-mode="dark"] .hero__rating-denom,
-:root[data-theme="dark"][data-mode="dark"] .hero__genre-tag {
-  color: #4B4450;
-}
-
-:root[data-theme="dark"][data-mode="dark"] .hero__badge {
-  background: rgba(41, 37, 43, 0.12);
-  border-color: rgba(41, 37, 43, 0.24);
-  color: #29252B;
-}
-
-:root[data-theme="dark"][data-mode="dark"] .hero__badge--hd {
-  background: #F01820;
-  border-color: #F01820;
-  color: #FFFFFF;
-}
-
-:root[data-theme="dark"][data-mode="dark"] .hero__overview {
-  color: #2F2A32;
-  text-shadow: 0 1px 12px rgba(211, 211, 211, 0.72);
-}
-
-:root[data-theme="dark"][data-mode="dark"] .hero__info-btn,
-:root[data-theme="dark"][data-mode="dark"] .hero__arrow {
-  background: rgba(41, 37, 43, 0.82);
-  border-color: rgba(41, 37, 43, 0.35);
-  color: #FFFFFF;
-}
-
-:root[data-theme="dark"][data-mode="dark"] .hero__arrow:hover {
-  background: #F01820;
-  border-color: #F01820;
-  color: #FFFFFF;
-}
-
-:root[data-theme="dark"][data-mode="dark"] .hero__vdot {
-  background: rgba(41, 37, 43, 0.35);
-}
-
-:root[data-theme="dark"][data-mode="dark"] .hero__vdot--active {
-  background: #F01820;
+.hero__watch-btn {
+  background: var(--accent, #F01820);
+  color: var(--accent-ink, #FFFFFF);
 }
 
 /* ─────────────────────────────────────────────────────────────

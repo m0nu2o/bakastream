@@ -16,18 +16,19 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  border: 1px solid var(--border-color);
-  background: var(--input-bg);
-  color: var(--text-secondary);
+  border: 1px solid var(--nav-border, var(--border-color));
+  background: var(--nav-pill-bg, var(--input-bg));
+  color: var(--nav-text, var(--text-secondary));
   transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .theme-toggle:hover,
 .theme-toggle--open {
-  color: var(--text-primary);
+  color: #ffffff;
   border-color: var(--accent);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--accent);
   transform: scale(1.05);
 }
 

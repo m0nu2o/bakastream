@@ -1,5 +1,5 @@
 /* ────────────────────────────────────────────────────────────────────────────
-   BakaStream design system — 3 curated dual-tone themes
+   BakaStream design system — 3 curated dual-tone themes (No Light/Dark Mode)
    ──────────────────────────────────────────────────────────────────────── */
 
 /* 1. Crimson Charcoal (Default Dual-Tone: #29252B + #F01820 + #D3D3D3) */
@@ -10,6 +10,7 @@
   --accent-hover: #FF2E36;
   --accent-secondary: #D3D3D3;
   --accent-subtle: rgba(240, 24, 32, 0.2);
+  --accent-ink: #FFFFFF;
   --brand-red: #F01820;
   --dual-tone-light: #D3D3D3;
 
@@ -22,14 +23,37 @@
   --text-secondary: #D3D3D3;
   --text-tertiary: #9E98A3;
 
-  --border-color: rgba(211, 211, 211, 0.15);
-  --border-strong: rgba(211, 211, 211, 0.32);
-  --overlay-bg: rgba(25, 22, 27, 0.9);
+  --border-color: rgba(211, 211, 211, 0.16);
+  --border-strong: rgba(211, 211, 211, 0.34);
+  --overlay-bg: rgba(25, 22, 27, 0.92);
   --card-bg: #312C34;
   --card-hover-bg: #3D3741;
 
+  /* Dual-Tone Navbar (#D3D3D3 Light Grey Bar + #29252B Charcoal Ink + #F01820 Crimson Active) */
+  --nav-bg: rgba(211, 211, 211, 0.94);
+  --nav-bg-scrolled: rgba(211, 211, 211, 0.97);
+  --nav-border: rgba(41, 37, 43, 0.18);
+  --nav-text: #29252B;
+  --nav-text-hover: #141116;
+  --nav-logo-accent-from: #29252B;
+  --nav-pill-bg: rgba(41, 37, 43, 0.08);
+  --nav-pill-hover: rgba(41, 37, 43, 0.15);
+  --nav-active-bg: #F01820;
+  --nav-active-text: #FFFFFF;
+
+  /* Hero Scrim & Showcase Bar Dual-Tone */
+  --hero-scrim-side: rgba(41, 37, 43, 0.92);
+  --hero-scrim-mid: rgba(41, 37, 43, 0.56);
+  --showcase-bar-bg: #D3D3D3;
+  --showcase-bar-text: #29252B;
+  --showcase-tab-active-bg: #29252B;
+  --showcase-tab-active-text: #FFFFFF;
+  --footer-strip-bg: #D3D3D3;
+  --footer-strip-text: #29252B;
+  --footer-strip-muted: #48424D;
+
   --input-bg: rgba(211, 211, 211, 0.08);
-  --input-border: rgba(211, 211, 211, 0.2);
+  --input-border: rgba(211, 211, 211, 0.22);
 
   --scrollbar-track: transparent;
   --scrollbar-thumb: rgba(211, 211, 211, 0.24);
@@ -51,13 +75,13 @@
   --header-height: 60px;
 
   /* Typographic scale tokens (6 unified sizes) */
-  --text-xs: 0.75rem; /* 12px: badges, tags, metadata, footers */
-  --text-sm: 0.875rem; /* 14px: navigation, card titles, control labels */
-  --text-base: 1rem; /* 16px: body, inputs, buttons, descriptions */
-  --text-lg: 1.125rem; /* 18px: featured descriptions, subheadings */
-  --text-xl: 1.375rem; /* 22px: section headings, rails */
-  --text-2xl: 1.75rem; /* 28px: branding, dialog headers */
-  --text-hero: clamp(2rem, 4.5vw, 3.25rem); /* Hero display */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-hero: clamp(2rem, 4.5vw, 3.25rem);
 
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
 
@@ -71,33 +95,55 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* 2. Obsidian Cyan (Dual-Tone: #10141C + #00D1FF + #CBD5E1) */
+/* 2. Obsidian Cyan (Dual-Tone: #0B111A + #00D1FF + #CBD5E1) */
 :root[data-theme="obsidian"] {
   --accent: #00D1FF;
   --accent-strong: #0284C7;
   --accent-hover: #38DFFF;
   --accent-secondary: #CBD5E1;
-  --accent-subtle: rgba(0, 209, 255, 0.18);
+  --accent-subtle: rgba(0, 209, 255, 0.2);
+  --accent-ink: #071018;
   --brand-red: #00D1FF;
   --dual-tone-light: #CBD5E1;
 
-  --bg-primary: #10141C;
-  --bg-secondary: #151B25;
-  --bg-tertiary: #1D2533;
-  --bg-elevated: #242E40;
+  --bg-primary: #0B111A;
+  --bg-secondary: #111A27;
+  --bg-tertiary: #172334;
+  --bg-elevated: #1E2D42;
 
   --text-primary: #F8FAFC;
   --text-secondary: #CBD5E1;
   --text-tertiary: #7C8CA3;
 
   --border-color: rgba(203, 213, 225, 0.14);
-  --border-strong: rgba(0, 209, 255, 0.34);
-  --overlay-bg: rgba(8, 11, 16, 0.92);
-  --card-bg: #161D28;
-  --card-hover-bg: #1F2938;
+  --border-strong: rgba(0, 209, 255, 0.36);
+  --overlay-bg: rgba(7, 11, 18, 0.94);
+  --card-bg: #131C2B;
+  --card-hover-bg: #1B283C;
+
+  --nav-bg: rgba(17, 26, 39, 0.92);
+  --nav-bg-scrolled: rgba(11, 17, 26, 0.96);
+  --nav-border: rgba(0, 209, 255, 0.26);
+  --nav-text: #CBD5E1;
+  --nav-text-hover: #FFFFFF;
+  --nav-logo-accent-from: #CBD5E1;
+  --nav-pill-bg: rgba(203, 213, 225, 0.08);
+  --nav-pill-hover: rgba(0, 209, 255, 0.16);
+  --nav-active-bg: #00D1FF;
+  --nav-active-text: #071018;
+
+  --hero-scrim-side: rgba(11, 17, 26, 0.92);
+  --hero-scrim-mid: rgba(11, 17, 26, 0.56);
+  --showcase-bar-bg: #131C2B;
+  --showcase-bar-text: #CBD5E1;
+  --showcase-tab-active-bg: #00D1FF;
+  --showcase-tab-active-text: #071018;
+  --footer-strip-bg: #080D14;
+  --footer-strip-text: #CBD5E1;
+  --footer-strip-muted: #7C8CA3;
 
   --input-bg: rgba(203, 213, 225, 0.07);
-  --input-border: rgba(0, 209, 255, 0.22);
+  --input-border: rgba(0, 209, 255, 0.24);
 
   --scrollbar-track: transparent;
   --scrollbar-thumb: rgba(0, 209, 255, 0.22);
@@ -108,33 +154,55 @@
   --shadow-glow: 0 0 32px rgba(0, 209, 255, 0.32);
 }
 
-/* 3. Onyx & Champagne (Dual-Tone: #1B191C + #F5A623 + #E4E0D8) */
+/* 3. Onyx & Champagne (Dual-Tone: #16141A + #F5A623 + #E8E2D6) */
 :root[data-theme="champagne"] {
   --accent: #F5A623;
   --accent-strong: #D97706;
   --accent-hover: #FBBF24;
-  --accent-secondary: #E4E0D8;
-  --accent-subtle: rgba(245, 166, 35, 0.18);
+  --accent-secondary: #E8E2D6;
+  --accent-subtle: rgba(245, 166, 35, 0.2);
+  --accent-ink: #16141A;
   --brand-red: #F5A623;
-  --dual-tone-light: #E4E0D8;
+  --dual-tone-light: #E8E2D6;
 
-  --bg-primary: #1B191C;
-  --bg-secondary: #221F24;
-  --bg-tertiary: #2C282E;
-  --bg-elevated: #363139;
+  --bg-primary: #16141A;
+  --bg-secondary: #1E1B24;
+  --bg-tertiary: #282430;
+  --bg-elevated: #322D3B;
 
   --text-primary: #FAF8F5;
-  --text-secondary: #E4E0D8;
+  --text-secondary: #E8E2D6;
   --text-tertiary: #9B948C;
 
-  --border-color: rgba(228, 224, 216, 0.14);
-  --border-strong: rgba(245, 166, 35, 0.36);
-  --overlay-bg: rgba(14, 12, 15, 0.92);
-  --card-bg: #242126;
-  --card-hover-bg: #302B33;
+  --border-color: rgba(232, 226, 214, 0.14);
+  --border-strong: rgba(245, 166, 35, 0.38);
+  --overlay-bg: rgba(14, 12, 17, 0.94);
+  --card-bg: #201D26;
+  --card-hover-bg: #2B2733;
 
-  --input-bg: rgba(228, 224, 216, 0.07);
-  --input-border: rgba(245, 166, 35, 0.22);
+  --nav-bg: rgba(30, 27, 36, 0.94);
+  --nav-bg-scrolled: rgba(22, 20, 26, 0.97);
+  --nav-border: rgba(245, 166, 35, 0.28);
+  --nav-text: #E8E2D6;
+  --nav-text-hover: #FFFFFF;
+  --nav-logo-accent-from: #E8E2D6;
+  --nav-pill-bg: rgba(232, 226, 214, 0.08);
+  --nav-pill-hover: rgba(245, 166, 35, 0.16);
+  --nav-active-bg: #F5A623;
+  --nav-active-text: #16141A;
+
+  --hero-scrim-side: rgba(22, 20, 26, 0.92);
+  --hero-scrim-mid: rgba(22, 20, 26, 0.56);
+  --showcase-bar-bg: #201D26;
+  --showcase-bar-text: #E8E2D6;
+  --showcase-tab-active-bg: #F5A623;
+  --showcase-tab-active-text: #16141A;
+  --footer-strip-bg: #110F14;
+  --footer-strip-text: #E8E2D6;
+  --footer-strip-muted: #9B948C;
+
+  --input-bg: rgba(232, 226, 214, 0.07);
+  --input-border: rgba(245, 166, 35, 0.24);
 
   --scrollbar-track: transparent;
   --scrollbar-thumb: rgba(245, 166, 35, 0.24);
@@ -143,72 +211,6 @@
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.6);
   --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.8);
   --shadow-glow: 0 0 32px rgba(245, 166, 35, 0.3);
-}
-
-/* ── Universal Light Mode Base Surfaces & Typography ── */
-:root[data-mode="light"],
-:root[data-theme="light"] {
-  --bg-primary: #E8E7EA;
-  --bg-secondary: #F4F4F5;
-  --bg-tertiary: #D3D3D3;
-  --bg-elevated: #FFFFFF;
-
-  --text-primary: #29252B;
-  --text-secondary: #48424D;
-  --text-tertiary: #756E7B;
-
-  --border-color: rgba(41, 37, 43, 0.12);
-  --border-strong: rgba(41, 37, 43, 0.26);
-  --overlay-bg: rgba(41, 37, 43, 0.72);
-  --card-bg: #FFFFFF;
-  --card-hover-bg: #F5F5F7;
-
-  --input-bg: rgba(41, 37, 43, 0.06);
-  --input-border: rgba(41, 37, 43, 0.16);
-
-  --scrollbar-track: transparent;
-  --scrollbar-thumb: rgba(41, 37, 43, 0.24);
-  --scrollbar-thumb-hover: var(--accent);
-
-  --shadow-md: 0 8px 24px rgba(41, 37, 43, 0.08);
-  --shadow-lg: 0 16px 48px rgba(41, 37, 43, 0.14);
-}
-
-/* 1. Crimson Charcoal Light Mode */
-:root[data-mode="light"][data-theme="dark"],
-:root[data-theme="light"] {
-  --accent: #F01820;
-  --accent-strong: #C91017;
-  --accent-hover: #FF2E36;
-  --accent-secondary: #29252B;
-  --accent-subtle: rgba(240, 24, 32, 0.14);
-  --brand-red: #F01820;
-}
-
-/* 2. Obsidian Cyan Light Mode */
-:root[data-mode="light"][data-theme="obsidian"] {
-  --bg-primary: #EDF2F7;
-  --bg-secondary: #F8FAFC;
-  --bg-tertiary: #E2E8F0;
-  --accent: #0284C7;
-  --accent-strong: #0369A1;
-  --accent-hover: #0EA5E9;
-  --accent-secondary: #10141C;
-  --accent-subtle: rgba(2, 132, 199, 0.14);
-  --brand-red: #0284C7;
-}
-
-/* 3. Onyx & Champagne Light Mode */
-:root[data-mode="light"][data-theme="champagne"] {
-  --bg-primary: #F3EFE8;
-  --bg-secondary: #FAF8F5;
-  --bg-tertiary: #E4E0D8;
-  --accent: #D97706;
-  --accent-strong: #B45309;
-  --accent-hover: #F59E0B;
-  --accent-secondary: #1B191C;
-  --accent-subtle: rgba(217, 119, 6, 0.14);
-  --brand-red: #D97706;
 }
 
 * {

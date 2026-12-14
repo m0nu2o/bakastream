@@ -24,10 +24,10 @@
 .trending-showcase__nav {
   display: inline-flex;
   align-items: center;
-  background: var(--bg-secondary);
+  background: var(--showcase-bar-bg, var(--bg-secondary));
   padding: 5px;
   border-radius: 9999px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--border-strong, var(--border-color));
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35);
   gap: 4px;
   transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
@@ -41,23 +41,23 @@
   border-radius: 9999px;
   background: transparent;
   border: 1px solid transparent;
-  color: var(--text-secondary);
+  color: var(--showcase-bar-text, var(--text-secondary));
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   white-space: nowrap;
 }
 
 .trending-showcase__tab:hover {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  color: var(--showcase-bar-text, var(--text-primary));
+  background: color-mix(in srgb, var(--showcase-bar-text, #ffffff) 10%, transparent);
 }
 
 .trending-showcase__tab--active {
-  background: var(--bg-elevated);
-  color: var(--text-primary);
-  border-color: var(--border-strong);
+  background: var(--showcase-tab-active-bg, var(--bg-elevated));
+  color: var(--showcase-tab-active-text, var(--text-primary));
+  border-color: transparent;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
 }
 
@@ -68,6 +68,11 @@
 
 .trending-showcase__tab--active .trending-showcase__tab-icon {
   color: var(--accent);
+}
+
+:root[data-theme="obsidian"] .trending-showcase__tab--active .trending-showcase__tab-icon,
+:root[data-theme="champagne"] .trending-showcase__tab--active .trending-showcase__tab-icon {
+  color: var(--showcase-tab-active-text);
 }
 
 /* ── 2. Scrollable Genre Filter Pills (Centered on Desktop) ── */
@@ -120,7 +125,7 @@
 
 .trending-showcase__genre-chip--active {
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--accent-ink, #ffffff) !important;
   border-color: var(--accent) !important;
   font-weight: 700;
   box-shadow: 0 4px 18px var(--accent-subtle) !important;

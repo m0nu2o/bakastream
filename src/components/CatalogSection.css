@@ -96,7 +96,7 @@
 
 .catalog-section__sort-btn--active {
   background: var(--accent) !important;
-  color: #ffffff !important;
+  color: var(--accent-ink, #ffffff) !important;
   border-color: var(--accent) !important;
   font-weight: 700;
   box-shadow: 0 2px 8px var(--accent-subtle);
