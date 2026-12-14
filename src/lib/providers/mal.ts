@@ -34,7 +34,7 @@ export async function getMalIdForAnime(title: string): Promise<number | null> {
 
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2500);
+    const timeoutId = setTimeout(() => controller.abort(), 3500);
     const res = await fetch('https://graphql.anilist.co', {
       method: 'POST',
       headers: {
@@ -45,7 +45,7 @@ export async function getMalIdForAnime(title: string): Promise<number | null> {
       },
       body: JSON.stringify({ query, variables: { search: cleanTitle } }),
       signal: controller.signal,
-      next: { revalidate: 86400 }, // Cache mapping for 24 hours
+      cache: 'no-store',
     });
     clearTimeout(timeoutId);
 

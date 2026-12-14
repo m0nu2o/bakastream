@@ -31,6 +31,7 @@ const SHIELD_CSP = [
 
 const TMDB_SUB_HOST = 'https://themoviedb.vidsrc.su';
 const CORE_VIDZEE_HOST = 'https://core.vidzee.wtf';
+const SUB_VDRK_HOST = 'https://sub.vdrk.site';
 
 function buildShieldPolyfill(serverKey: string, targetOrigin: string, realPath: string): string {
   const hostName = new URL(targetOrigin).hostname;
@@ -87,6 +88,9 @@ function buildShieldPolyfill(serverKey: string, targetOrigin: string, realPath: 
     if ((SERVER_KEY === 'vidzee') && u.indexOf('https://core.vidzee.wtf/') === 0) {
       return PREFIX + '/__core/' + u.slice('https://core.vidzee.wtf/'.length);
     }
+    if (u.indexOf('https://sub.vdrk.site/') === 0) {
+      return PREFIX + '/__subv/' + u.slice('https://sub.vdrk.site/'.length);
+    }
     if (u.indexOf('https://vidfast.pro/') === 0) {
       return PREFIX + '/' + u.slice('https://vidfast.pro/'.length);
     }
@@ -94,6 +98,8 @@ function buildShieldPolyfill(serverKey: string, targetOrigin: string, realPath: 
       u.indexOf('https://yamaexchange.com/') === 0 ||
       u.indexOf('https://adsco.re/') === 0 ||
       u.indexOf('https://umommy.cyou/') === 0 ||
+      u.indexOf('mc.yandex.ru') !== -1 ||
+      u.indexOf('mdd.yandex.net') !== -1 ||
       u.indexOf('vinnyvower.cfd') !== -1 ||
       u.indexOf('potenceblebsyuans.cfd') !== -1 ||
       u.indexOf('crinelalundum.click') !== -1 ||
@@ -358,15 +364,19 @@ async function handleProxy(
     return new NextResponse(null, { status: 204 });
   }
 
-  // Handle vidsrc.su TMDB helper subdomain relay and core.vidzee.wtf stream API relay
+  // Handle vidsrc.su TMDB helper, core.vidzee.wtf, and sub.vdrk.site subtitle relays
   let targetUrl = upstreamBase + subPath;
   const isCoreVidzee = server === 'vidzee' && joined.startsWith('/__core/');
+  const isSubVdrk = joined.startsWith('/__subv/');
   if (server === 'vidsrc-su' && joined.startsWith('/__tm/')) {
     targetUrl = TMDB_SUB_HOST + '/' + joined.slice('/__tm/'.length) + search;
     subPath = '/' + joined.slice('/__tm/'.length) + search;
   } else if (isCoreVidzee) {
     targetUrl = CORE_VIDZEE_HOST + '/' + joined.slice('/__core/'.length) + search;
     subPath = '/' + joined.slice('/__core/'.length) + search;
+  } else if (isSubVdrk) {
+    targetUrl = SUB_VDRK_HOST + '/' + joined.slice('/__subv/'.length) + search;
+    subPath = '/' + joined.slice('/__subv/'.length) + search;
   }
 
   try {
@@ -428,6 +438,7 @@ async function handleProxy(
       js = js.replace(/(["'`])\/(assets|_next)\//g, `$1/api/embed-shield/${server}/$2/`);
       js = js.replace(/https:\/\/themoviedb\.vidsrc\.su/g, `/api/embed-shield/${server}/__tm`);
       js = js.replace(/https:\/\/core\.vidzee\.wtf/g, `/api/embed-shield/${server}/__core`);
+      js = js.replace(/https:\/\/sub\.vdrk\.site/g, `/api/embed-shield/${server}/__subv`);
       if (server === 'vidzee') {
         js = js.replace(/https:\/\/umommy\.cyou\/api\/script\.js/g, `/api/embed-shield/${server}/__noop.js`);
         js = js.replace(/(["'`])\/favicon\.svg/g, `$1/api/embed-shield/${server}/favicon.svg`);

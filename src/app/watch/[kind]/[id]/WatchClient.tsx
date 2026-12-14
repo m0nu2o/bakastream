@@ -42,7 +42,7 @@ interface Props {
   nextEpisodeHref?: string | null;
 }
 
-const DIRECT_PLAYER_SERVERS = new Set(['nova', 'nova-anime']);
+const DIRECT_PLAYER_SERVERS = new Set(['nova', 'nova-anime', 'nextgen-anime']);
 
 interface DirectDiscoveryState {
   streams: DirectStreamOption[];
@@ -68,7 +68,7 @@ export default function WatchClient({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [subOrDub, setSubOrDub] = useState<'sub' | 'dub'>('sub');
-  const [server, setServer] = useState<string>(isAnimeGenre ? 'nova-anime' : 'nova');
+  const [server, setServer] = useState<string>(isAnimeGenre ? 'nextgen-anime' : 'nova');
   const [language, setLanguage] = useState<string>(initialLang);
   const [autoSwitch, setAutoSwitch] = useState<boolean>(true);
   const [switchBanner, setSwitchBanner] = useState<string | null>(null);
@@ -195,7 +195,7 @@ export default function WatchClient({
             setActiveDirectStream(picked);
             setLanguage(picked.langKey);
             if (!isDirectSelected && autoSwitch && nextLang && picked.langKey === nextLang.toLowerCase()) {
-              const targetDirectId = isAnimeGenre ? 'nova-anime' : 'nova';
+              const targetDirectId = isAnimeGenre ? 'nextgen-anime' : 'nova';
               const targetName =
                 compatibleServers.find(s => s.id === targetDirectId)?.name ?? 'NovaAPI Pro';
               nextServer = targetDirectId;
@@ -211,7 +211,7 @@ export default function WatchClient({
         if (!hasDirect && isDirectSelected) {
           setActiveDirectStream(null);
           if (autoSwitch) {
-            const fallbackServerId = isAnimeGenre ? 'nextgen-anime' : 'vidsrc-pm';
+            const fallbackServerId = isAnimeGenre ? 'vidsrc-pm-anime' : 'vidsrc-pm';
             const fallbackObj = compatibleServers.find(s => s.id === fallbackServerId);
             const fallbackInfo = await resolveStream({
               type: content.type,
@@ -310,7 +310,7 @@ export default function WatchClient({
     const directServerId = DIRECT_PLAYER_SERVERS.has(server)
       ? server
       : isAnime
-        ? 'nova-anime'
+        ? 'nextgen-anime'
         : 'nova';
 
     const opts: AudioLanguageOption[] = directDiscovery.availableLanguages.map(lang => ({
@@ -332,8 +332,8 @@ export default function WatchClient({
           label: 'Japanese (SUB)',
           nativeLabel: '日本語',
           flag: '🇯🇵',
-          sourceNote: 'NextGen Anime',
-          targetServerId: 'nextgen-anime',
+          sourceNote: 'VidSrc Prime Anime',
+          targetServerId: 'vidsrc-pm-anime',
         });
       }
       if (!hasKey('english')) {
@@ -342,8 +342,8 @@ export default function WatchClient({
           label: 'English (DUB)',
           nativeLabel: 'English',
           flag: '🇺🇸',
-          sourceNote: 'NextGen Anime',
-          targetServerId: 'nextgen-anime',
+          sourceNote: 'VidZee Anime',
+          targetServerId: 'vidzee-anime',
         });
       }
       return opts;
@@ -443,7 +443,7 @@ export default function WatchClient({
         const matched = findBestDirectStream(directDiscovery.streams, option.key, subOrDub);
         if (matched) {
           if (!DIRECT_PLAYER_SERVERS.has(server)) {
-            const targetId = option.targetServerId ?? (isAnime ? 'nova-anime' : 'nova');
+            const targetId = option.targetServerId ?? (isAnime ? 'nextgen-anime' : 'nova');
             const targetName = compatibleServers.find(s => s.id === targetId)?.name ?? 'NovaAPI Pro';
             setServer(targetId);
             showSmartBanner(`⚡ Switched to ${targetName} — ${option.label} audio verified`);
@@ -465,7 +465,7 @@ export default function WatchClient({
           ? option.targetServerId
           : DIRECT_PLAYER_SERVERS.has(server)
             ? isAnime
-              ? 'vidlink-anime'
+              ? 'vidsrc-pm-anime'
               : 'vidsrc-pm'
             : server;
 
@@ -499,10 +499,10 @@ export default function WatchClient({
     setActiveDirectStream(null);
     const nextFallback = getNextFallbackServer(
       server,
-      ['nova', 'nova-anime', 'vidrock', 'vidrock-anime'],
+      ['nova', 'nova-anime', 'nextgen-anime'],
       mediaCategory
     );
-    const target = nextFallback ?? (isAnime ? 'vidlink-anime' : 'vidsrc-pm');
+    const target = nextFallback ?? (isAnime ? 'vidsrc-pm-anime' : 'vidsrc-pm');
     const targetName = compatibleServers.find(s => s.id === target)?.name ?? target;
     setServer(target);
     showSmartBanner(`⚡ Direct stream interrupted — switched to ${targetName}`);
@@ -545,6 +545,18 @@ export default function WatchClient({
           message={error}
           actionLabel="Try again"
           onRetry={() => load()}
+        />
+        <LuminaServerDeck
+          servers={compatibleServers}
+          activeServerId={server}
+          onSelectServer={handleServerChange}
+          audioOptions={audioOptions}
+          selectedAudioKey={effectiveSelectedAudioKey}
+          onSelectAudioOption={handleSelectAudioOption}
+          discoveringAudio={!directDiscovery.done}
+          autoSwitch={autoSwitch}
+          onToggleAutoSwitch={handleToggleAutoSwitch}
+          switchBanner={switchBanner}
         />
       </div>
     );

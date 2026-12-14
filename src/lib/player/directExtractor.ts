@@ -91,10 +91,10 @@ async function decryptStreamUrl(cipherText: string): Promise<string> {
 function cdnPriorityScore(url: string): number {
   const lower = url.toLowerCase();
   if (lower.includes('planetaryodyssey.xyz')) return -20;
+  if (lower.includes('cdn.ngcloud.app')) return -15;
   if (lower.includes('vercetti.org') || lower.includes('cdn2.ngcloud.app')) {
     return 1;
   }
-  if (lower.includes('cdn.ngcloud.app')) return 8;
   if (lower.includes('hscow.com') || lower.includes('fcxmb.com')) return 10;
   return 6;
 }

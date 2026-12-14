@@ -192,17 +192,13 @@ export const LUMINA_SERVERS: LuminaServerConfig[] = [
     supportsEnglishDub: true,
     supportsHindiDub: true,
     supportsSandbox: true,
-    description: 'Dedicated NextGen MAL-mapped anime engine with Sub/Dub switching, multi-language support, and strict sandbox shield.',
-    features: ['NextGen Sub/Dub', 'Multi-Lang', 'Strict Sandbox'],
-    getPlaybackUrl: ({ type, id, season, episode, isDub, malId }) => {
-      if (malId) {
-        const epNum = type === 'movie' ? 1 : (episode ?? 1);
-        return `/api/embed-shield/vidlink/anime/${malId}/${epNum}/${isDub ? 'dub' : 'sub'}?fallback=true&multiLang=1&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
-      }
+    description: 'Flagship NextGen direct HLS & strict-sandbox anime engine with Japanese, Hindi, and English audio.',
+    features: ['NextGen Sub/Dub', '0 Ads HLS', 'Multi-Audio'],
+    getPlaybackUrl: ({ type, id, season, episode }) => {
       if (type === 'movie') {
-        return `/api/embed-shield/vidlink/movie/${id}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+        return `https://vidsrc.pm/embed/movie/${id}`;
       }
-      return `/api/embed-shield/vidlink/tv/${id}/${season ?? 1}/${episode ?? 1}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+      return `https://vidsrc.pm/embed/tv/${id}/${season ?? 1}/${episode ?? 1}`;
     },
   },
   {
@@ -218,13 +214,13 @@ export const LUMINA_SERVERS: LuminaServerConfig[] = [
     supportsEnglishDub: true,
     supportsHindiDub: true,
     supportsSandbox: true,
-    description: 'NovaAPI (8Stream) anime engine with multi-audio tracks and direct HLS stream extraction.',
+    description: 'NovaAPI (8Stream) anime engine with multi-audio tracks and shielded VidRock fallback.',
     features: ['Multi-Audio', 'Dual-Audio', 'Fast HLS'],
     getPlaybackUrl: ({ type, id, season, episode }) => {
       if (type === 'movie') {
-        return `/api/embed-shield/vidlink/movie/${id}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+        return `/api/embed-shield/vidrock/movie/${id}`;
       }
-      return `/api/embed-shield/vidlink/tv/${id}/${season ?? 1}/${episode ?? 1}?multiLang=1&autoplay=true&primaryColor=F70063&secondaryColor=121318&iconColor=F70063&icons=vid`;
+      return `/api/embed-shield/vidrock/tv/${id}/${season ?? 1}/${episode ?? 1}`;
     },
   },
   {
@@ -318,18 +314,18 @@ export const LUMINA_SERVERS: LuminaServerConfig[] = [
 ];
 
 export const AUTO_SWITCH_CHAIN: Record<string, string[]> = {
-  'vidsrc-pm': ['nova', 'vidlink', 'vidzee', 'vidrock'],
-  nova: ['vidsrc-pm', 'vidlink', 'vidzee', 'vidrock'],
-  vidlink: ['vidsrc-pm', 'vidzee', 'nova', 'vidrock'],
-  vidzee: ['vidlink', 'vidsrc-pm', 'nova', 'vidrock'],
-  vidrock: ['vidsrc-pm', 'vidlink', 'vidzee', 'nova'],
+  'vidsrc-pm': ['nova', 'vidrock', 'vidzee', 'vidlink'],
+  nova: ['vidsrc-pm', 'vidrock', 'vidzee', 'vidlink'],
+  vidlink: ['vidsrc-pm', 'vidrock', 'vidzee', 'nova'],
+  vidzee: ['vidsrc-pm', 'vidrock', 'nova', 'vidlink'],
+  vidrock: ['vidsrc-pm', 'vidzee', 'nova', 'vidlink'],
 
-  'nextgen-anime': ['nova-anime', 'vidzee-anime', 'vidlink-anime', 'vidsrc-pm-anime', 'vidrock-anime'],
-  'nova-anime': ['nextgen-anime', 'vidzee-anime', 'vidlink-anime', 'vidsrc-pm-anime', 'vidrock-anime'],
-  'vidzee-anime': ['nextgen-anime', 'vidlink-anime', 'nova-anime', 'vidsrc-pm-anime', 'vidrock-anime'],
-  'vidlink-anime': ['nextgen-anime', 'vidzee-anime', 'vidsrc-pm-anime', 'vidrock-anime', 'nova-anime'],
-  'vidsrc-pm-anime': ['nextgen-anime', 'vidzee-anime', 'vidlink-anime', 'vidrock-anime', 'nova-anime'],
-  'vidrock-anime': ['nextgen-anime', 'vidzee-anime', 'vidlink-anime', 'vidsrc-pm-anime', 'nova-anime'],
+  'nextgen-anime': ['vidsrc-pm-anime', 'vidrock-anime', 'vidzee-anime', 'nova-anime', 'vidlink-anime'],
+  'nova-anime': ['nextgen-anime', 'vidsrc-pm-anime', 'vidrock-anime', 'vidzee-anime', 'vidlink-anime'],
+  'vidzee-anime': ['nextgen-anime', 'vidsrc-pm-anime', 'vidrock-anime', 'nova-anime', 'vidlink-anime'],
+  'vidlink-anime': ['nextgen-anime', 'vidsrc-pm-anime', 'vidrock-anime', 'vidzee-anime', 'nova-anime'],
+  'vidsrc-pm-anime': ['nextgen-anime', 'vidrock-anime', 'vidzee-anime', 'nova-anime', 'vidlink-anime'],
+  'vidrock-anime': ['nextgen-anime', 'vidsrc-pm-anime', 'vidzee-anime', 'nova-anime', 'vidlink-anime'],
 };
 
 export const LUMINA_ALIASES: Record<string, string> = {
