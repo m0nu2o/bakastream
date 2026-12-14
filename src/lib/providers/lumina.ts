@@ -402,17 +402,165 @@ export function getNextFallbackServer(
 ): string | null {
   const chain = AUTO_SWITCH_CHAIN[currentId] ?? [];
   const available = getLuminaServers(category).map(s => s.id);
-  const next = chain.find(id => available.includes(id) && !triedIds.includes(id));
-  return next ?? null;
+  const candidates = chain.filter(id => available.includes(id) && !triedIds.includes(id));
+  if (candidates.length === 0) return null;
+  // Prefer servers not currently in cooldown; fall back to any remaining candidate if all degraded
+  const healthyFirst = candidates.find(id => !ProviderTelemetry.isInCooldown(id));
+  return healthyFirst ?? candidates[0];
 }
 
-const healthMap = new Map<
-  string,
-  { failureCount: number; avgLatencyMs: number | null; lastChecked: number }
->();
+export type ServerHealthStatus = 'online' | 'degraded' | 'offline' | 'checking';
+
+export interface ServerHealthSnapshot {
+  failureCount: number;
+  avgLatencyMs: number | null;
+  isHealthy: boolean;
+  status: ServerHealthStatus;
+  lastChecked: number;
+}
+
+const TELEMETRY_STORAGE_KEY = 'bakastream:server_telemetry_v1';
+const LAST_WORKING_KEY_PREFIX = 'bakastream:last_working_server:';
+const COOLDOWN_MS = 300_000;
+const PROBE_FRESH_MS = 90_000;
+
+interface TelemetryRecord {
+  failureCount: number;
+  avgLatencyMs: number | null;
+  lastChecked: number;
+}
+
+const healthMap = new Map<string, TelemetryRecord>();
+let telemetryHydrated = false;
+
+function hydrateTelemetry(): void {
+  if (telemetryHydrated || typeof window === 'undefined') return;
+  telemetryHydrated = true;
+  try {
+    const raw = window.sessionStorage.getItem(TELEMETRY_STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Record<string, TelemetryRecord>;
+    for (const [id, rec] of Object.entries(parsed)) {
+      if (rec && typeof rec.lastChecked === 'number') {
+        healthMap.set(id, {
+          failureCount: typeof rec.failureCount === 'number' ? rec.failureCount : 0,
+          avgLatencyMs: typeof rec.avgLatencyMs === 'number' ? rec.avgLatencyMs : null,
+          lastChecked: rec.lastChecked,
+        });
+      }
+    }
+  } catch {
+    // non-fatal when sessionStorage is blocked
+  }
+}
+
+function persistTelemetry(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const payload: Record<string, TelemetryRecord> = {};
+    for (const [id, rec] of healthMap.entries()) {
+      payload[id] = rec;
+    }
+    window.sessionStorage.setItem(TELEMETRY_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // non-fatal
+  }
+}
+
+export function getPreferredLastServer(
+  category: 'movie' | 'tv' | 'anime'
+): string | null {
+  if (typeof window === 'undefined') return null;
+  hydrateTelemetry();
+  try {
+    const id = window.sessionStorage.getItem(`${LAST_WORKING_KEY_PREFIX}${category}`);
+    if (!id) return null;
+    const valid = getLuminaServers(category).some(s => s.id === id);
+    if (!valid || ProviderTelemetry.isInCooldown(id)) return null;
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberWorkingServer(
+  category: 'movie' | 'tv' | 'anime',
+  serverId: string
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(`${LAST_WORKING_KEY_PREFIX}${category}`, getCanonicalServerId(serverId));
+  } catch {
+    // non-fatal
+  }
+}
+
+const SERVER_PROBE_URLS: Record<string, string> = {
+  'vidsrc-pm': 'https://vidsrc.pm/',
+  'vidsrc-pm-anime': 'https://vidsrc.pm/',
+  vidlink: 'https://vidlink.pro/',
+  'vidlink-anime': 'https://vidlink.pro/',
+  vidzee: 'https://player.vidzee.wtf/',
+  'vidzee-anime': 'https://player.vidzee.wtf/',
+  vidrock: 'https://vidrock.net/',
+  'vidrock-anime': 'https://vidrock.net/',
+  nova: 'https://vidrock.net/',
+  'nova-anime': 'https://vidrock.net/',
+  'nextgen-anime': 'https://vidrock.net/',
+};
+
+/**
+ * Runs lightweight non-blocking pre-flight reachability probes from the browser
+ * against compatible server origins (cached for 90s per server).
+ */
+export async function probeServerHealth(
+  servers: LuminaServerConfig[]
+): Promise<Record<string, ServerHealthSnapshot>> {
+  hydrateTelemetry();
+  const now = Date.now();
+  await Promise.all(
+    servers.map(async server => {
+      const canonical = getCanonicalServerId(server.id);
+      const existing = healthMap.get(canonical);
+      if (existing && now - existing.lastChecked < PROBE_FRESH_MS) return;
+
+      const targetUrl = SERVER_PROBE_URLS[canonical];
+      if (!targetUrl || typeof fetch === 'undefined') return;
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2200);
+      const started = performance.now();
+      try {
+        await fetch(targetUrl, {
+          method: 'HEAD',
+          mode: 'no-cors',
+          cache: 'no-store',
+          signal: controller.signal,
+        });
+        const elapsed = Math.max(12, Math.round(performance.now() - started));
+        ProviderTelemetry.recordSuccess(canonical, elapsed);
+      } catch {
+        ProviderTelemetry.recordFailure(canonical);
+      } finally {
+        clearTimeout(timer);
+      }
+    })
+  );
+
+  const snapshot: Record<string, ServerHealthSnapshot> = {};
+  for (const s of servers) {
+    snapshot[s.id] = ProviderTelemetry.getHealth(s.id);
+  }
+  return snapshot;
+}
 
 export const ProviderTelemetry = {
-  recordSuccess(serverId: string, latencyMs?: number): void {
+  recordSuccess(
+    serverId: string,
+    latencyMs?: number,
+    category?: 'movie' | 'tv' | 'anime'
+  ): void {
+    hydrateTelemetry();
     const canonical = getCanonicalServerId(serverId);
     const prev = healthMap.get(canonical) || {
       failureCount: 0,
@@ -423,13 +571,16 @@ export const ProviderTelemetry = {
     prev.lastChecked = Date.now();
     if (latencyMs && latencyMs > 0) {
       prev.avgLatencyMs = prev.avgLatencyMs
-        ? Math.round(prev.avgLatencyMs * 0.7 + latencyMs * 0.3)
-        : latencyMs;
+        ? Math.round(prev.avgLatencyMs * 0.65 + latencyMs * 0.35)
+        : Math.round(latencyMs);
     }
     healthMap.set(canonical, prev);
+    persistTelemetry();
+    if (category) rememberWorkingServer(category, canonical);
   },
 
   recordFailure(serverId: string): void {
+    hydrateTelemetry();
     const canonical = getCanonicalServerId(serverId);
     const prev = healthMap.get(canonical) || {
       failureCount: 0,
@@ -439,27 +590,42 @@ export const ProviderTelemetry = {
     prev.failureCount += 1;
     prev.lastChecked = Date.now();
     healthMap.set(canonical, prev);
+    persistTelemetry();
   },
 
   isInCooldown(serverId: string): boolean {
+    hydrateTelemetry();
     const canonical = getCanonicalServerId(serverId);
     const rec = healthMap.get(canonical);
     if (!rec) return false;
-    return rec.failureCount >= 3 && Date.now() - rec.lastChecked < 300_000;
+    return rec.failureCount >= 2 && Date.now() - rec.lastChecked < COOLDOWN_MS;
   },
 
-  getHealth(serverId: string): {
-    failureCount: number;
-    avgLatencyMs: number | null;
-    isHealthy: boolean;
-  } {
+  getHealth(serverId: string): ServerHealthSnapshot {
+    hydrateTelemetry();
     const canonical = getCanonicalServerId(serverId);
     const rec = healthMap.get(canonical);
-    if (!rec) return { failureCount: 0, avgLatencyMs: 24, isHealthy: true };
+    if (!rec) {
+      return {
+        failureCount: 0,
+        avgLatencyMs: null,
+        isHealthy: true,
+        status: 'checking',
+        lastChecked: 0,
+      };
+    }
+    const inCooldown = rec.failureCount >= 2 && Date.now() - rec.lastChecked < COOLDOWN_MS;
+    const status: ServerHealthStatus = inCooldown
+      ? 'offline'
+      : rec.failureCount === 1 || (rec.avgLatencyMs !== null && rec.avgLatencyMs > 1500)
+        ? 'degraded'
+        : 'online';
     return {
       failureCount: rec.failureCount,
-      avgLatencyMs: rec.avgLatencyMs ?? 24,
-      isHealthy: rec.failureCount < 3,
+      avgLatencyMs: rec.avgLatencyMs,
+      isHealthy: !inCooldown,
+      status,
+      lastChecked: rec.lastChecked,
     };
   },
 };

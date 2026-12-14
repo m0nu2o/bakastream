@@ -422,7 +422,7 @@ export default function VideoPlayer({
     setPlaying(false);
     clearProgress(content.type, content.id, season, episode);
     if (nextEpisodeHref) {
-      setUpNextCountdown(8);
+      setUpNextCountdown(5);
     }
   }, [content.type, content.id, season, episode, nextEpisodeHref]);
 
@@ -813,7 +813,7 @@ export default function VideoPlayer({
     !dismissUpNext &&
     upNextCountdown === null &&
     duration > 90 &&
-    duration - current <= 25 &&
+    (current / duration >= 0.95 || duration - current <= 25) &&
     duration - current > 0;
 
   return (
@@ -945,7 +945,14 @@ export default function VideoPlayer({
 
       {/* Keyboard Shortcuts Help Overlay */}
       {shortcutsOpen && (
-        <div className="videoplayer__shortcuts" role="dialog" aria-label="Keyboard shortcuts">
+        <div
+          className="videoplayer__shortcuts"
+          role="dialog"
+          aria-label="Keyboard shortcuts"
+          onClick={e => {
+            if (e.target === e.currentTarget) setShortcutsOpen(false);
+          }}
+        >
           <div className="videoplayer__shortcuts-card">
             <div className="videoplayer__shortcuts-head">
               <h3>Player Shortcuts</h3>
@@ -1007,7 +1014,7 @@ export default function VideoPlayer({
           <div className="videoplayer__countdown-bar">
             <div
               className="videoplayer__countdown-fill"
-              style={{ width: `${(upNextCountdown / 8) * 100}%` }}
+              style={{ width: `${(upNextCountdown / 5) * 100}%` }}
             />
           </div>
           <div className="videoplayer__countdown-actions">

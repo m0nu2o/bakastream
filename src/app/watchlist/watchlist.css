@@ -346,9 +346,107 @@
   transition: all 0.15s ease;
 }
 
-.watchlist-backup__btn:hover {
+.watchlist-backup__btn:hover,
+.watchlist-backup__btn--active {
   border-color: var(--accent, #F70063);
   color: var(--text-primary);
+}
+
+.watchlist-backup {
+  flex-wrap: wrap;
+}
+
+.watchlist-sync-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.05rem;
+  margin-bottom: 1.25rem;
+  border-radius: 14px;
+  background: var(--card-bg);
+  border: 1px solid color-mix(in srgb, var(--accent, #F70063) 35%, var(--border-color));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+
+.watchlist-sync-panel__info {
+  flex: 1 1 260px;
+}
+
+.watchlist-sync-panel__info h3 {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  margin: 0 0 0.2rem;
+}
+
+.watchlist-sync-panel__info p {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin: 0;
+  line-height: 1.45;
+}
+
+.watchlist-sync-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  flex: 1 1 320px;
+  justify-content: flex-end;
+}
+
+.watchlist-sync-panel__copy,
+.watchlist-sync-panel__apply {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.85rem;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: none;
+  background: var(--accent, #F70063);
+  color: #ffffff;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  white-space: nowrap;
+}
+
+.watchlist-sync-panel__copy:hover,
+.watchlist-sync-panel__apply:hover:not(:disabled) {
+  opacity: 0.92;
+  transform: translateY(-1px);
+}
+
+.watchlist-sync-panel__apply:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.watchlist-sync-panel__paste {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1 1 220px;
+  max-width: 100%;
+}
+
+.watchlist-sync-panel__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.48rem 0.72rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary, rgba(15, 23, 42, 0.5));
+  color: var(--text-primary);
+  font-size: 0.78rem;
+}
+
+.watchlist-sync-panel__input:focus {
+  outline: none;
+  border-color: var(--accent, #F70063);
 }
 
 .watchlist-backup-notice {

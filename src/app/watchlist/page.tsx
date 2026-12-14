@@ -18,6 +18,9 @@ import {
   ArrowUpDown,
   Download,
   Upload,
+  Share2,
+  Copy,
+  Check,
 } from 'lucide-react';
 import MediaCard from '@/components/MediaCard';
 import ShelfSelector from '@/components/ShelfSelector';
@@ -31,6 +34,7 @@ import {
 import {
   removeFromHistory,
   exportLibraryPayload,
+  exportSyncCode,
   importLibraryPayload,
   type HistoryEntry,
 } from '@/lib/storage';
@@ -45,6 +49,9 @@ export default function WatchlistPage() {
   const [mediaTypeFilter, setMediaTypeFilter] = useState<'all' | 'movie' | 'tv'>('all');
   const [sortBy, setSortBy] = useState<'recent' | 'rating' | 'az'>('recent');
   const [backupNotice, setBackupNotice] = useState<string | null>(null);
+  const [syncOpen, setSyncOpen] = useState(false);
+  const [syncInput, setSyncInput] = useState('');
+  const [copiedCode, setCopiedCode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleExport = () => {
@@ -56,7 +63,7 @@ export default function WatchlistPage() {
     a.download = `bakastream-library-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setBackupNotice('Library backup downloaded.');
+    setBackupNotice('Full library backup (watchlist, history & resume timestamps) downloaded.');
   };
 
   const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -64,12 +71,40 @@ export default function WatchlistPage() {
     if (!file) return;
     try {
       const text = await file.text();
-      const { watchlistCount, historyCount } = importLibraryPayload(text);
-      setBackupNotice(`Imported ${watchlistCount} saved titles and ${historyCount} history entries.`);
+      const { watchlistCount, historyCount, progressCount } = importLibraryPayload(text);
+      setBackupNotice(
+        `Synced ${watchlistCount} saved titles, ${historyCount} history items, and ${progressCount} episode checkpoints.`
+      );
     } catch {
       setBackupNotice('Could not read backup file. Please choose a valid BakaStream JSON export.');
     } finally {
       e.target.value = '';
+    }
+  };
+
+  const handleCopySyncCode = async () => {
+    try {
+      const code = exportSyncCode();
+      await navigator.clipboard.writeText(code);
+      setCopiedCode(true);
+      setBackupNotice('Sync code copied! Paste it on your phone or another browser under Sync Code.');
+      setTimeout(() => setCopiedCode(false), 2200);
+    } catch {
+      setBackupNotice('Clipboard permission blocked — please copy from Export JSON instead.');
+    }
+  };
+
+  const handleApplySyncCode = () => {
+    if (!syncInput.trim()) return;
+    try {
+      const { watchlistCount, historyCount, progressCount } = importLibraryPayload(syncInput);
+      setSyncInput('');
+      setSyncOpen(false);
+      setBackupNotice(
+        `Synced ${watchlistCount} saved titles, ${historyCount} history items, and ${progressCount} episode checkpoints.`
+      );
+    } catch {
+      setBackupNotice('Invalid sync code. Paste a valid BS1: code or JSON payload.');
     }
   };
 
@@ -200,9 +235,18 @@ export default function WatchlistPage() {
           <div className="watchlist-backup">
             <button
               type="button"
+              className={`watchlist-backup__btn ${syncOpen ? 'watchlist-backup__btn--active' : ''}`}
+              onClick={() => setSyncOpen(o => !o)}
+              aria-expanded={syncOpen}
+              title="Transfer watchlist & Continue Watching across devices with a Sync Code"
+            >
+              <Share2 size={14} /> Sync Code
+            </button>
+            <button
+              type="button"
               className="watchlist-backup__btn"
               onClick={handleExport}
-              title="Export watchlist and watch history as JSON"
+              title="Export watchlist, watch history & episode timestamps as JSON"
             >
               <Download size={14} /> Export
             </button>
@@ -224,6 +268,45 @@ export default function WatchlistPage() {
           </div>
         </div>
       </header>
+
+      {syncOpen && (
+        <section className="watchlist-sync-panel" aria-label="Cross-device library sync">
+          <div className="watchlist-sync-panel__info">
+            <h3>Cross-Device Sync Code</h3>
+            <p>
+              Copy your encrypted-compact code to move your Watchlist, Continue Watching, and exact
+              episode resume timestamps between phone and desktop.
+            </p>
+          </div>
+          <div className="watchlist-sync-panel__actions">
+            <button
+              type="button"
+              className="watchlist-sync-panel__copy"
+              onClick={handleCopySyncCode}
+            >
+              {copiedCode ? <Check size={14} /> : <Copy size={14} />}
+              <span>{copiedCode ? 'Copied Code!' : 'Copy My Sync Code'}</span>
+            </button>
+            <div className="watchlist-sync-panel__paste">
+              <input
+                type="text"
+                placeholder="Paste BS1: sync code here…"
+                value={syncInput}
+                onChange={e => setSyncInput(e.target.value)}
+                className="watchlist-sync-panel__input"
+              />
+              <button
+                type="button"
+                className="watchlist-sync-panel__apply"
+                onClick={handleApplySyncCode}
+                disabled={!syncInput.trim()}
+              >
+                Merge Sync
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {backupNotice && (
         <div className="watchlist-backup-notice" role="status">

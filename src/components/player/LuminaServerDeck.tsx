@@ -10,7 +10,10 @@ import {
   Loader2,
   Sparkles,
 } from 'lucide-react';
-import type { LuminaServerConfig } from '@/lib/providers/lumina';
+import type {
+  LuminaServerConfig,
+  ServerHealthSnapshot,
+} from '@/lib/providers/lumina';
 import './LuminaServerDeck.css';
 
 export interface AudioLanguageOption {
@@ -41,6 +44,8 @@ export interface LuminaServerDeckProps {
   autoSwitch?: boolean;
   onToggleAutoSwitch?: () => void;
   switchBanner?: string | null;
+  healthMap?: Record<string, ServerHealthSnapshot>;
+  rememberedServerId?: string | null;
 }
 
 export default function LuminaServerDeck({
@@ -54,6 +59,8 @@ export default function LuminaServerDeck({
   autoSwitch = true,
   onToggleAutoSwitch,
   switchBanner,
+  healthMap,
+  rememberedServerId,
 }: LuminaServerDeckProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [serverMenuOpen, setServerMenuOpen] = useState(false);
@@ -178,6 +185,9 @@ export default function LuminaServerDeck({
                 <div className="lumina-lang-menu__list lumina-server-menu__list">
                   {servers.map(server => {
                     const isSelected = server.id === activeServerId;
+                    const health = healthMap?.[server.id];
+                    const status = health?.status ?? 'checking';
+                    const isRemembered = Boolean(rememberedServerId && rememberedServerId === server.id);
                     return (
                       <button
                         key={server.id}
@@ -185,7 +195,7 @@ export default function LuminaServerDeck({
                         role="option"
                         aria-selected={isSelected}
                         data-server-picklist-id={server.id}
-                        className={`lumina-server-option ${isSelected ? 'lumina-server-option--active' : ''}`}
+                        className={`lumina-server-option ${isSelected ? 'lumina-server-option--active' : ''} ${status === 'offline' ? 'lumina-server-option--offline' : ''}`}
                         onClick={() => {
                           setServerMenuOpen(false);
                           onSelectServer(server.id);
@@ -193,11 +203,31 @@ export default function LuminaServerDeck({
                       >
                         <div className="lumina-server-option__top">
                           <div className="lumina-server-option__title">
+                            <span
+                              className={`lumina-health-dot lumina-health-dot--${status}`}
+                              title={
+                                status === 'online'
+                                  ? `Online${health?.avgLatencyMs ? ` (${health.avgLatencyMs}ms)` : ''}`
+                                  : status === 'degraded'
+                                    ? 'Slow response'
+                                    : status === 'offline'
+                                      ? 'Temporarily unavailable (cooling down)'
+                                      : 'Checking server'
+                              }
+                            />
                             <span className="lumina-server-chip__badge-icon" aria-hidden="true">
                               {server.badge}
                             </span>
                             <span className="lumina-server-option__name">{server.name}</span>
                             <span className="lumina-server-option__qual">{server.quality}</span>
+                            {health?.avgLatencyMs !== null && health?.avgLatencyMs !== undefined && (
+                              <span className="lumina-server-option__latency">
+                                {health.avgLatencyMs}ms
+                              </span>
+                            )}
+                            {isRemembered && (
+                              <span className="lumina-server-option__remembered">Last Used</span>
+                            )}
                           </div>
                           {isSelected && <Check size={14} className="lumina-lang-option__check" />}
                         </div>
@@ -231,26 +261,45 @@ export default function LuminaServerDeck({
             {servers.map(server => {
               const isActive = server.id === activeServerId;
               const isNextGen = server.id.includes('nextgen');
+              const health = healthMap?.[server.id];
+              const status = health?.status ?? 'checking';
+              const statusLabel =
+                status === 'online'
+                  ? `Online${health?.avgLatencyMs ? ` (${health.avgLatencyMs}ms)` : ''}`
+                  : status === 'degraded'
+                    ? 'Slow'
+                    : status === 'offline'
+                      ? 'Unavailable'
+                      : 'Checking';
 
               return (
                 <button
                   key={server.id}
                   data-server-id={server.id}
+                  data-server-status={status}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => onSelectServer(server.id)}
-                  className={`lumina-server-chip ${isActive ? 'lumina-server-chip--active' : ''} ${isNextGen ? 'lumina-server-chip--nextgen' : ''}`}
-                  title={`${server.name} — ${server.description}`}
+                  className={`lumina-server-chip ${isActive ? 'lumina-server-chip--active' : ''} ${isNextGen ? 'lumina-server-chip--nextgen' : ''} ${status === 'offline' && !isActive ? 'lumina-server-chip--offline' : ''}`}
+                  title={`${server.name} · ${statusLabel} — ${server.description}`}
                 >
                   {isActive ? (
                     <span className="lumina-server-chip__dot" />
                   ) : (
-                    <span className="lumina-server-chip__badge-icon">{server.badge}</span>
+                    <>
+                      <span
+                        className={`lumina-health-dot lumina-health-dot--${status}`}
+                        aria-hidden="true"
+                      />
+                      <span className="lumina-server-chip__badge-icon">{server.badge}</span>
+                    </>
                   )}
                   <span className="lumina-server-chip__name">{server.name}</span>
                   <span className="lumina-server-chip__quality">
-                    {server.quality.split(' ')[0]}
+                    {health?.avgLatencyMs && status === 'online'
+                      ? `${health.avgLatencyMs}ms`
+                      : server.quality.split(' ')[0]}
                   </span>
                 </button>
               );

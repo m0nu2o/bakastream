@@ -7,6 +7,8 @@ import {
   Minimize,
   RotateCcw,
   Smartphone,
+  Keyboard,
+  X,
 } from 'lucide-react';
 import VideoPlayer from '@/components/player/VideoPlayer';
 import LuminaServerDeck, { type AudioLanguageOption } from '@/components/player/LuminaServerDeck';
@@ -27,8 +29,11 @@ import {
 import {
   getLuminaServers,
   getNextFallbackServer,
+  getPreferredLastServer,
+  probeServerHealth,
   ProviderTelemetry,
   type LuminaServerConfig,
+  type ServerHealthSnapshot,
 } from '@/lib/providers/lumina';
 import type { PlaybackInfo, SubtitleTrack } from '@/lib/providers/types';
 import type { MediaSummary } from '@/types';
@@ -72,6 +77,8 @@ export default function WatchClient({
   const [language, setLanguage] = useState<string>(initialLang);
   const [autoSwitch, setAutoSwitch] = useState<boolean>(true);
   const [switchBanner, setSwitchBanner] = useState<string | null>(null);
+  const [healthMap, setHealthMap] = useState<Record<string, ServerHealthSnapshot>>({});
+  const [rememberedServerId, setRememberedServerId] = useState<string | null>(null);
 
   const [directDiscovery, setDirectDiscovery] = useState<DirectDiscoveryState>({
     streams: [],
@@ -90,6 +97,26 @@ export default function WatchClient({
   const compatibleServers = useMemo(() => {
     return getLuminaServers(mediaCategory, isHindiOriginal);
   }, [mediaCategory, isHindiOriginal]);
+
+  const refreshHealthSnapshot = useCallback(() => {
+    const snap: Record<string, ServerHealthSnapshot> = {};
+    for (const s of compatibleServers) {
+      snap[s.id] = ProviderTelemetry.getHealth(s.id);
+    }
+    setHealthMap(snap);
+    setRememberedServerId(getPreferredLastServer(mediaCategory));
+  }, [compatibleServers, mediaCategory]);
+
+  useEffect(() => {
+    let active = true;
+    refreshHealthSnapshot();
+    probeServerHealth(compatibleServers).then(snap => {
+      if (active) setHealthMap(snap);
+    });
+    return () => {
+      active = false;
+    };
+  }, [compatibleServers, refreshHealthSnapshot]);
 
   const showSmartBanner = useCallback((msg: string) => {
     if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
@@ -162,6 +189,7 @@ export default function WatchClient({
       try {
         const isDirectSelected = DIRECT_PLAYER_SERVERS.has(nextServer);
 
+        const directStart = performance.now();
         const discovered = runDirectDiscovery
           ? await extractDirectStreams({
               type: content.type,
@@ -172,13 +200,26 @@ export default function WatchClient({
               originalLanguage: content.originalLanguage,
               subOrDub: nextSubOrDub,
             })
-              .then(res => ({ ...res, done: true }))
-              .catch(() => ({
-                streams: [],
-                availableLanguages: [],
-                subtitles: [],
-                done: true,
-              }))
+              .then(res => {
+                const elapsed = Math.round(performance.now() - directStart);
+                if (res.streams.length > 0 && isDirectSelected) {
+                  ProviderTelemetry.recordSuccess(nextServer, elapsed, mediaCategory);
+                  refreshHealthSnapshot();
+                }
+                return { ...res, done: true };
+              })
+              .catch(() => {
+                if (isDirectSelected) {
+                  ProviderTelemetry.recordFailure(nextServer);
+                  refreshHealthSnapshot();
+                }
+                return {
+                  streams: [],
+                  availableLanguages: [],
+                  subtitles: [],
+                  done: true,
+                };
+              })
           : (options?.reuseDiscovery ?? directDiscovery);
 
         if (runDirectDiscovery) {
@@ -211,7 +252,15 @@ export default function WatchClient({
         if (!hasDirect && isDirectSelected) {
           setActiveDirectStream(null);
           if (autoSwitch) {
-            const fallbackServerId = isAnimeGenre ? 'vidsrc-pm-anime' : 'vidsrc-pm';
+            const remembered = getPreferredLastServer(mediaCategory);
+            const fallbackServerId =
+              remembered && !DIRECT_PLAYER_SERVERS.has(remembered)
+                ? remembered
+                : (getNextFallbackServer(
+                    nextServer,
+                    [nextServer, ...Array.from(DIRECT_PLAYER_SERVERS)],
+                    mediaCategory
+                  ) ?? (isAnimeGenre ? 'vidsrc-pm-anime' : 'vidsrc-pm'));
             const fallbackObj = compatibleServers.find(s => s.id === fallbackServerId);
             const fallbackInfo = await resolveStream({
               type: content.type,
@@ -280,6 +329,8 @@ export default function WatchClient({
       findBestDirectStream,
       autoSwitch,
       isAnimeGenre,
+      mediaCategory,
+      refreshHealthSnapshot,
       compatibleServers,
       showSmartBanner,
     ]
@@ -497,6 +548,8 @@ export default function WatchClient({
 
   const handleFallbackFromDirectPlayer = useCallback(() => {
     setActiveDirectStream(null);
+    ProviderTelemetry.recordFailure(server);
+    refreshHealthSnapshot();
     const nextFallback = getNextFallbackServer(
       server,
       ['nova', 'nova-anime', 'nextgen-anime'],
@@ -511,7 +564,47 @@ export default function WatchClient({
       skipDirectCheck: true,
       reuseDiscovery: directDiscovery,
     });
-  }, [compatibleServers, directDiscovery, isAnime, load, mediaCategory, server, showSmartBanner]);
+  }, [
+    compatibleServers,
+    directDiscovery,
+    isAnime,
+    load,
+    mediaCategory,
+    refreshHealthSnapshot,
+    server,
+    showSmartBanner,
+  ]);
+
+  const deckProps = useMemo(
+    () => ({
+      servers: compatibleServers,
+      activeServerId: server,
+      onSelectServer: handleServerChange,
+      audioOptions,
+      selectedAudioKey: effectiveSelectedAudioKey,
+      onSelectAudioOption: handleSelectAudioOption,
+      discoveringAudio: !directDiscovery.done,
+      autoSwitch,
+      onToggleAutoSwitch: handleToggleAutoSwitch,
+      switchBanner,
+      healthMap,
+      rememberedServerId,
+    }),
+    [
+      compatibleServers,
+      server,
+      handleServerChange,
+      audioOptions,
+      effectiveSelectedAudioKey,
+      handleSelectAudioOption,
+      directDiscovery.done,
+      autoSwitch,
+      handleToggleAutoSwitch,
+      switchBanner,
+      healthMap,
+      rememberedServerId,
+    ]
+  );
 
   if (loading) {
     return (
@@ -520,18 +613,7 @@ export default function WatchClient({
           <Loader2 size={40} className="watch__spinner" />
           <p>Finding verified streams…</p>
         </div>
-        <LuminaServerDeck
-          servers={compatibleServers}
-          activeServerId={server}
-          onSelectServer={handleServerChange}
-          audioOptions={audioOptions}
-          selectedAudioKey={effectiveSelectedAudioKey}
-          onSelectAudioOption={handleSelectAudioOption}
-          discoveringAudio={!directDiscovery.done}
-          autoSwitch={autoSwitch}
-          onToggleAutoSwitch={handleToggleAutoSwitch}
-          switchBanner={switchBanner}
-        />
+        <LuminaServerDeck {...deckProps} />
       </div>
     );
   }
@@ -546,18 +628,7 @@ export default function WatchClient({
           actionLabel="Try again"
           onRetry={() => load()}
         />
-        <LuminaServerDeck
-          servers={compatibleServers}
-          activeServerId={server}
-          onSelectServer={handleServerChange}
-          audioOptions={audioOptions}
-          selectedAudioKey={effectiveSelectedAudioKey}
-          onSelectAudioOption={handleSelectAudioOption}
-          discoveringAudio={!directDiscovery.done}
-          autoSwitch={autoSwitch}
-          onToggleAutoSwitch={handleToggleAutoSwitch}
-          switchBanner={switchBanner}
-        />
+        <LuminaServerDeck {...deckProps} />
       </div>
     );
   }
@@ -601,18 +672,7 @@ export default function WatchClient({
           nextEpisodeHref={nextEpisodeHref}
           onFallbackToEmbed={handleFallbackFromDirectPlayer}
         />
-        <LuminaServerDeck
-          servers={compatibleServers}
-          activeServerId={server}
-          onSelectServer={handleServerChange}
-          audioOptions={audioOptions}
-          selectedAudioKey={effectiveSelectedAudioKey}
-          onSelectAudioOption={handleSelectAudioOption}
-          discoveringAudio={!directDiscovery.done}
-          autoSwitch={autoSwitch}
-          onToggleAutoSwitch={handleToggleAutoSwitch}
-          switchBanner={switchBanner}
-        />
+        <LuminaServerDeck {...deckProps} />
       </div>
     );
   }
@@ -632,18 +692,7 @@ export default function WatchClient({
           actionLabel="Try another server"
           onRetry={() => handleServerChange(isAnime ? 'nextgen-anime' : 'vidsrc-pm')}
         />
-        <LuminaServerDeck
-          servers={compatibleServers}
-          activeServerId={server}
-          onSelectServer={handleServerChange}
-          audioOptions={audioOptions}
-          selectedAudioKey={effectiveSelectedAudioKey}
-          onSelectAudioOption={handleSelectAudioOption}
-          discoveringAudio={!directDiscovery.done}
-          autoSwitch={autoSwitch}
-          onToggleAutoSwitch={handleToggleAutoSwitch}
-          switchBanner={switchBanner}
-        />
+        <LuminaServerDeck {...deckProps} />
       </div>
     );
   }
@@ -668,6 +717,9 @@ export default function WatchClient({
         onSelectAudioOption={handleSelectAudioOption}
         discoveringAudio={!directDiscovery.done}
         switchBanner={switchBanner}
+        healthMap={healthMap}
+        rememberedServerId={rememberedServerId}
+        onTelemetryChange={refreshHealthSnapshot}
       />
     );
   }
@@ -686,18 +738,7 @@ export default function WatchClient({
         prevEpisodeHref={prevEpisodeHref}
         nextEpisodeHref={nextEpisodeHref}
       />
-      <LuminaServerDeck
-        servers={compatibleServers}
-        activeServerId={server}
-        onSelectServer={handleServerChange}
-        audioOptions={audioOptions}
-        selectedAudioKey={effectiveSelectedAudioKey}
-        onSelectAudioOption={handleSelectAudioOption}
-        discoveringAudio={!directDiscovery.done}
-        autoSwitch={autoSwitch}
-        onToggleAutoSwitch={handleToggleAutoSwitch}
-        switchBanner={switchBanner}
-      />
+      <LuminaServerDeck {...deckProps} />
     </div>
   );
 }
@@ -722,6 +763,9 @@ function EmbedStage({
   onSelectAudioOption,
   discoveringAudio,
   switchBanner,
+  healthMap,
+  rememberedServerId,
+  onTelemetryChange,
 }: {
   embedUrl: string;
   isPreview: boolean;
@@ -739,13 +783,18 @@ function EmbedStage({
   onSelectAudioOption: (option: AudioLanguageOption) => void;
   discoveringAudio: boolean;
   switchBanner: string | null;
+  healthMap: Record<string, ServerHealthSnapshot>;
+  rememberedServerId: string | null;
+  onTelemetryChange: () => void;
 }) {
   const [failed, setFailed] = useState(false);
   const [autoSwitching, setAutoSwitching] = useState(false);
   const [switchMessage, setSwitchMessage] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isPseudoLandscape, setIsPseudoLandscape] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const triedServersRef = useRef<string[]>([activeServer]);
+  const embedMountedAtRef = useRef<number>(performance.now());
   const activeServerObj = compatibleServers.find(s => s.id === activeServer);
   const applySandbox = activeServerObj?.supportsSandbox ?? true;
 
@@ -964,6 +1013,17 @@ function EmbedStage({
         return;
       }
 
+      if (e.key === '?' || (e.shiftKey && e.key === '/')) {
+        e.preventDefault();
+        setShortcutsOpen(o => !o);
+        return;
+      }
+
+      if (e.key === 'Escape' && shortcutsOpen) {
+        setShortcutsOpen(false);
+        return;
+      }
+
       if (key === 'f') {
         e.preventDefault();
         toggleLandscapeFullscreen();
@@ -1010,10 +1070,11 @@ function EmbedStage({
       window.removeEventListener('keyup', handleKeyUp);
       if (holdTimerRef.current) clearTimeout(holdTimerRef.current);
     };
-  }, [broadcastToIframe, showHud, toggleLandscapeFullscreen]);
+  }, [broadcastToIframe, shortcutsOpen, showHud, toggleLandscapeFullscreen]);
 
   useEffect(() => {
     triedServersRef.current = [activeServer];
+    embedMountedAtRef.current = performance.now();
     setFailed(false);
     setAutoSwitching(false);
     setSwitchMessage(null);
@@ -1063,6 +1124,7 @@ function EmbedStage({
 
   const handleIframeError = useCallback(() => {
     ProviderTelemetry.recordFailure(activeServer);
+    onTelemetryChange();
 
     if (!autoSwitch) {
       setFailed(true);
@@ -1084,7 +1146,32 @@ function EmbedStage({
     } else {
       setFailed(true);
     }
-  }, [activeServer, autoSwitch, mediaCategory, compatibleServers, onServerChange]);
+  }, [activeServer, autoSwitch, mediaCategory, compatibleServers, onServerChange, onTelemetryChange]);
+
+  const handleIframeLoad = useCallback(() => {
+    const elapsed = Math.max(15, Math.round(performance.now() - embedMountedAtRef.current));
+    ProviderTelemetry.recordSuccess(activeServer, elapsed, mediaCategory);
+    onTelemetryChange();
+  }, [activeServer, mediaCategory, onTelemetryChange]);
+
+  const embedDeckProps = {
+    servers: compatibleServers,
+    activeServerId: activeServer,
+    onSelectServer: (s: string) => {
+      triedServersRef.current = [s];
+      setFailed(false);
+      onServerChange(s);
+    },
+    audioOptions,
+    selectedAudioKey,
+    onSelectAudioOption,
+    discoveringAudio,
+    autoSwitch,
+    onToggleAutoSwitch,
+    switchBanner,
+    healthMap,
+    rememberedServerId,
+  };
 
   if (failed) {
     return (
@@ -1100,22 +1187,7 @@ function EmbedStage({
             onServerChange(isAnime ? 'nextgen-anime' : 'vidsrc-pm');
           }}
         />
-        <LuminaServerDeck
-          servers={compatibleServers}
-          activeServerId={activeServer}
-          onSelectServer={s => {
-            triedServersRef.current = [s];
-            setFailed(false);
-            onServerChange(s);
-          }}
-          audioOptions={audioOptions}
-          selectedAudioKey={selectedAudioKey}
-          onSelectAudioOption={onSelectAudioOption}
-          discoveringAudio={discoveringAudio}
-          autoSwitch={autoSwitch}
-          onToggleAutoSwitch={onToggleAutoSwitch}
-          switchBanner={switchBanner}
-        />
+        <LuminaServerDeck {...embedDeckProps} />
       </div>
     );
   }
@@ -1169,26 +1241,73 @@ function EmbedStage({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={toggleLandscapeFullscreen}
-          className="watch__landscape-btn"
-          title="Toggle Landscape & Fullscreen mode"
-          aria-label="Toggle Landscape & Fullscreen mode"
-        >
-          {isFullscreen || isPseudoLandscape ? (
-            <>
-              <Minimize size={14} className="watch__landscape-icon" />
-              <span>Exit</span>
-            </>
-          ) : (
-            <>
-              <Smartphone size={14} className="watch__landscape-icon" />
-              <span>Fullscreen</span>
-            </>
-          )}
-        </button>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
+          <button
+            type="button"
+            onClick={() => setShortcutsOpen(o => !o)}
+            className="watch__landscape-btn"
+            title="Keyboard shortcuts (?)"
+            aria-label="Keyboard shortcuts"
+          >
+            <Keyboard size={14} className="watch__landscape-icon" />
+            <span>?</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleLandscapeFullscreen}
+            className="watch__landscape-btn"
+            title="Toggle Landscape & Fullscreen mode"
+            aria-label="Toggle Landscape & Fullscreen mode"
+          >
+            {isFullscreen || isPseudoLandscape ? (
+              <>
+                <Minimize size={14} className="watch__landscape-icon" />
+                <span>Exit</span>
+              </>
+            ) : (
+              <>
+                <Smartphone size={14} className="watch__landscape-icon" />
+                <span>Fullscreen</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
+
+      {shortcutsOpen && (
+        <div
+          className="videoplayer__shortcuts"
+          role="dialog"
+          aria-label="Keyboard shortcuts"
+          onClick={e => {
+            if (e.target === e.currentTarget) setShortcutsOpen(false);
+          }}
+        >
+          <div className="videoplayer__shortcuts-card">
+            <div className="videoplayer__shortcuts-head">
+              <h3>Player Shortcuts</h3>
+              <button
+                type="button"
+                onClick={() => setShortcutsOpen(false)}
+                className="videoplayer__shortcuts-close"
+                aria-label="Close shortcuts"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="videoplayer__shortcuts-grid">
+              <div><kbd>Space</kbd> / <kbd>K</kbd> <span>Play / Pause</span></div>
+              <div><kbd>Hold Space</kbd> / <kbd>→</kbd> <span>2× Speed</span></div>
+              <div><kbd>←</kbd> / <kbd>→</kbd> <span>Skip ±10s</span></div>
+              <div><kbd>↑</kbd> / <kbd>↓</kbd> <span>Volume ±10%</span></div>
+              <div><kbd>F</kbd> <span>Fullscreen</span></div>
+              <div><kbd>M</kbd> <span>Mute</span></div>
+              <div><kbd>?</kbd> <span>Toggle this guide</span></div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <iframe
         ref={iframeRef}
@@ -1204,25 +1323,11 @@ function EmbedStage({
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
         allowFullScreen
         referrerPolicy="origin"
+        onLoad={handleIframeLoad}
         onError={handleIframeError}
       />
 
-      <LuminaServerDeck
-        servers={compatibleServers}
-        activeServerId={activeServer}
-        onSelectServer={s => {
-          triedServersRef.current = [s];
-          setFailed(false);
-          onServerChange(s);
-        }}
-        audioOptions={audioOptions}
-        selectedAudioKey={selectedAudioKey}
-        onSelectAudioOption={onSelectAudioOption}
-        discoveringAudio={discoveringAudio}
-        autoSwitch={autoSwitch}
-        onToggleAutoSwitch={onToggleAutoSwitch}
-        switchBanner={switchBanner}
-      />
+      <LuminaServerDeck {...embedDeckProps} />
     </div>
   );
 }

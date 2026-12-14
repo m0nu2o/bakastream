@@ -321,24 +321,78 @@ export function setAutoSwitchPreference(enabled: boolean): void {
   }
 }
 
-export function exportLibraryPayload(): string {
-  return JSON.stringify(
-    {
-      app: 'BakaStream',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      watchlist: getWatchlist(),
-      history: getHistory(),
-    },
-    null,
-    2
-  );
+function getAllProgressRecords(): Record<string, ProgressRecord> {
+  if (typeof window === 'undefined') return {};
+  const records: Record<string, ProgressRecord> = {};
+  try {
+    const prefix = `${PROGRESS_KEY_PREFIX}:`;
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const k = window.localStorage.key(i);
+      if (!k || !k.startsWith(prefix)) continue;
+      const raw = window.localStorage.getItem(k);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw) as ProgressRecord;
+      if (parsed && typeof parsed.seconds === 'number') {
+        records[k] = parsed;
+      }
+    }
+  } catch {
+    // non-fatal
+  }
+  return records;
 }
 
-export function importLibraryPayload(raw: string): { watchlistCount: number; historyCount: number } {
-  const parsed = JSON.parse(raw) as {
+export function exportLibraryPayload(compact = false): string {
+  const payload = {
+    app: 'BakaStream',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    watchlist: getWatchlist(),
+    history: getHistory(),
+    progress: getAllProgressRecords(),
+    preferences: {
+      audioLanguage: getPreferredAudioLanguage(),
+      autoSwitch: getAutoSwitchPreference(),
+    },
+  };
+  return compact ? JSON.stringify(payload) : JSON.stringify(payload, null, 2);
+}
+
+export function exportSyncCode(): string {
+  const json = exportLibraryPayload(true);
+  const bytes = new TextEncoder().encode(json);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  const base64url = btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `BS1:${base64url}`;
+}
+
+export function decodeSyncPayload(input: string): string {
+  const trimmed = input.trim();
+  if (!trimmed.startsWith('BS1:')) return trimmed;
+  const b64 = trimmed.slice(4).replace(/-/g, '+').replace(/_/g, '/');
+  const padded = b64 + '==='.slice((b64.length + 3) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+export function importLibraryPayload(raw: string): {
+  watchlistCount: number;
+  historyCount: number;
+  progressCount: number;
+} {
+  const decoded = decodeSyncPayload(raw);
+  const parsed = JSON.parse(decoded) as {
     watchlist?: unknown;
     history?: unknown;
+    progress?: Record<string, ProgressRecord>;
+    preferences?: { audioLanguage?: string | null; autoSwitch?: boolean };
   };
   if (!parsed || typeof parsed !== 'object') {
     throw new Error('Invalid backup format.');
@@ -346,6 +400,7 @@ export function importLibraryPayload(raw: string): { watchlistCount: number; his
 
   let watchlistCount = 0;
   let historyCount = 0;
+  let progressCount = 0;
 
   if (Array.isArray(parsed.watchlist)) {
     const existing = getWatchlist();
@@ -368,24 +423,51 @@ export function importLibraryPayload(raw: string): { watchlistCount: number; his
 
   if (Array.isArray(parsed.history)) {
     const existing = getHistory();
-    const seen = new Set(existing.map(i => `${i.type}-${i.id}`));
+    const byKey = new Map(existing.map(i => [`${i.type}-${i.id}`, i]));
     const valid = parsed.history.filter(
       (i): i is HistoryEntry =>
         Boolean(i && typeof i === 'object' && typeof i.id === 'number' && (i.type === 'movie' || i.type === 'tv'))
     );
-    const merged = [...existing];
     for (const item of valid) {
       const k = `${item.type}-${item.id}`;
-      if (!seen.has(k)) {
-        seen.add(k);
-        merged.push(item);
+      const prev = byKey.get(k);
+      if (!prev || (item.watchedAt || 0) > (prev.watchedAt || 0)) {
+        byKey.set(k, item);
         historyCount++;
       }
     }
+    const merged = Array.from(byKey.values()).sort((a, b) => (b.watchedAt || 0) - (a.watchedAt || 0));
     writeRaw(HISTORY_KEY, merged.slice(0, 100));
   }
 
-  return { watchlistCount, historyCount };
+  if (parsed.progress && typeof parsed.progress === 'object' && typeof window !== 'undefined') {
+    const prefix = `${PROGRESS_KEY_PREFIX}:`;
+    for (const [k, rec] of Object.entries(parsed.progress)) {
+      if (!k.startsWith(prefix) || !rec || typeof rec.seconds !== 'number') continue;
+      try {
+        const existingRaw = window.localStorage.getItem(k);
+        const existingRec = existingRaw ? (JSON.parse(existingRaw) as ProgressRecord) : null;
+        if (!existingRec || (rec.updatedAt || 0) > (existingRec.updatedAt || 0)) {
+          window.localStorage.setItem(k, JSON.stringify(rec));
+          progressCount++;
+        }
+      } catch {
+        // non-fatal
+      }
+    }
+    if (progressCount > 0) notify();
+  }
+
+  if (parsed.preferences && typeof parsed.preferences === 'object') {
+    if (parsed.preferences.audioLanguage) {
+      setPreferredAudioLanguage(parsed.preferences.audioLanguage);
+    }
+    if (typeof parsed.preferences.autoSwitch === 'boolean') {
+      setAutoSwitchPreference(parsed.preferences.autoSwitch);
+    }
+  }
+
+  return { watchlistCount, historyCount, progressCount };
 }
 
 /* ── Raw writers (mutation + notify) ───────────────────────────────────── */

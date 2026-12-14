@@ -833,3 +833,60 @@
     bottom: auto;
   }
 }
+
+/* ── Live Server Health Indicators ── */
+.lumina-health-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.lumina-health-dot--online {
+  background: #10b981;
+  box-shadow: 0 0 6px rgba(16, 185, 129, 0.7);
+}
+
+.lumina-health-dot--degraded {
+  background: #f59e0b;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.65);
+}
+
+.lumina-health-dot--offline {
+  background: #ef4444;
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.65);
+}
+
+.lumina-health-dot--checking {
+  background: #64748b;
+  opacity: 0.7;
+}
+
+.lumina-server-chip--offline {
+  opacity: 0.58;
+}
+
+.lumina-server-option--offline {
+  opacity: 0.68;
+}
+
+.lumina-server-option__latency {
+  font-size: 0.62rem;
+  font-weight: 700;
+  padding: 0.08rem 0.36rem;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #34d399;
+}
+
+.lumina-server-option__remembered {
+  font-size: 0.6rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.08rem 0.38rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent, #F70063) 20%, transparent);
+  color: var(--accent-secondary, #fb7185);
+}
