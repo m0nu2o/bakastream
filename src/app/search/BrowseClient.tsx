@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import StreamingResultCard from '@/components/MediaCard';
 import FilterDropdown from '@/components/FilterDropdown';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import type { Genre, MediaSummary } from '@/types';
 import styles from './BrowseFilters.module.css';
 
@@ -31,21 +32,21 @@ const SORT_OPTIONS = [
 ];
 
 const CATEGORY_ITEMS = [
-  { href: '/category/bollywood', label: 'Bollywood', icon: '🍿' },
-  { href: '/category/south-indian', label: 'South Indian', icon: '🔥' },
-  { href: '/category/hindi-serials', label: 'Hindi Serials', icon: '📻' },
-  { href: '/category/hindi-web-series', label: 'Web Series', icon: '🇮🇳' },
-  { href: '/category/kdrama', label: 'K-Dramas', icon: '🇰🇷' },
-  { href: '/category/cdrama', label: 'C-Dramas', icon: '🇨🇳' },
-  { href: '/category/turkish-dramas', label: 'Turkish', icon: '🇹🇷' },
-  { href: '/category/thai-dramas', label: 'Thai', icon: '🇹🇭' },
-  { href: '/category/pakistani-dramas', label: 'Pakistani', icon: '🌙' },
-  { href: '/category/anime', label: 'Anime', icon: '⚔️' },
-  { href: '/category/donghua', label: 'Donghua', icon: '🐉' },
-  { href: '/category/hollywood', label: 'Hollywood', icon: '🎬' },
-  { href: '/category/western-tv', label: 'Western TV', icon: '📺' },
-  { href: '/category/international', label: 'International', icon: '🌍' },
-  { href: '/category/cartoons', label: 'Cartoons', icon: '🎨' },
+  { id: 'bollywood', href: '/category/bollywood', label: 'Bollywood' },
+  { id: 'south-indian', href: '/category/south-indian', label: 'South Indian' },
+  { id: 'hindi-serials', href: '/category/hindi-serials', label: 'Hindi Serials' },
+  { id: 'hindi-web-series', href: '/category/hindi-web-series', label: 'Web Series' },
+  { id: 'kdrama', href: '/category/kdrama', label: 'K-Dramas' },
+  { id: 'cdrama', href: '/category/cdrama', label: 'C-Dramas' },
+  { id: 'turkish-dramas', href: '/category/turkish-dramas', label: 'Turkish' },
+  { id: 'thai-dramas', href: '/category/thai-dramas', label: 'Thai' },
+  { id: 'pakistani-dramas', href: '/category/pakistani-dramas', label: 'Pakistani' },
+  { id: 'anime', href: '/category/anime', label: 'Anime' },
+  { id: 'donghua', href: '/category/donghua', label: 'Donghua' },
+  { id: 'hollywood', href: '/category/hollywood', label: 'Hollywood' },
+  { id: 'western-tv', href: '/category/western-tv', label: 'Western TV' },
+  { id: 'international', href: '/category/international', label: 'International' },
+  { id: 'cartoons', href: '/category/cartoons', label: 'Cartoons' },
 ];
 
 interface Props {
@@ -201,7 +202,7 @@ export default function BrowseClient({ results, genres, page, totalPages = 500 }
                   prefetch={false}
                   className={`${styles.categoryChip} ${isActive ? styles.categoryChipActive : ''}`}
                 >
-                  <span>{cat.icon}</span>
+                  <CategoryIcon id={cat.id} size={14} />
                   <span>{cat.label}</span>
                 </Link>
               );

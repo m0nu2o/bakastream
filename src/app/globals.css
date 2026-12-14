@@ -75,6 +75,13 @@
   --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.58);
   --shadow-glow: 0 4px 20px rgba(240, 24, 32, 0.25);
 
+  /* Motion design tokens — GPU-composited, snappy & responsive */
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --dur-fast: 140ms;
+  --dur-base: 200ms;
+  --dur-smooth: 300ms;
+
   --header-height: 60px;
 
   /* Typographic scale tokens (6 unified sizes) */
@@ -371,8 +378,13 @@ img {
   font-size: var(--text-base);
   font-weight: 600;
   border-radius: var(--radius-md);
-  transition: all 0.2s ease;
+  transition: transform 0.16s var(--ease-snappy), background-color 0.16s ease, box-shadow 0.18s ease, border-color 0.16s ease, color 0.16s ease;
   white-space: nowrap;
+}
+.btn:active:not(:disabled),
+.btn-icon:active:not(:disabled) {
+  transform: scale(0.96);
+  transition-duration: 70ms;
 }
 .btn--primary {
   background: var(--accent);
@@ -504,7 +516,16 @@ img {
 }
 
 .page-transition {
-  animation: fade-up 0.35s ease both;
+  animation: fade-up 0.24s var(--ease-snappy) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .section {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -14,15 +14,18 @@ import {
   Bookmark,
   Calendar,
   ChevronDown,
+  ChevronRight,
   LayoutGrid,
   Layers,
   Clapperboard,
 } from 'lucide-react';
 import ThemeToggle from './ThemeToggle';
 import BakaLogo from '@/components/BakaLogo';
+import { CategoryIcon } from '@/components/CategoryIcon';
+import { CATEGORY_GROUPS, CATEGORY_VISUALS } from '@/lib/categoryMeta';
 import { getGenres } from '@/lib/tmdb/client';
 import { TMDB_STATIC_GENRES } from '@/lib/tmdb/genres';
-import { listCategories } from '@/lib/categories';
+import { CATEGORIES, listCategories } from '@/lib/categories';
 import type { Genre } from '@/types';
 import './Navbar.css';
 
@@ -45,6 +48,33 @@ export default function Navbar() {
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const [genres, setGenres] = useState<Genre[]>(TMDB_STATIC_GENRES);
   const categories = listCategories();
+  const categoriesRef = useRef<HTMLDivElement>(null);
+  const genresRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!categoriesOpen && !genresOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (categoriesOpen && categoriesRef.current && !categoriesRef.current.contains(target)) {
+        setCategoriesOpen(false);
+      }
+      if (genresOpen && genresRef.current && !genresRef.current.contains(target)) {
+        setGenresOpen(false);
+      }
+    };
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setCategoriesOpen(false);
+        setGenresOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [categoriesOpen, genresOpen]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -123,7 +153,11 @@ export default function Navbar() {
             })}
 
             {/* Categories Dropdown */}
-            <div className={`navbar__dropdown ${categoriesOpen ? 'navbar__dropdown--open' : ''}`}>
+            <div
+              ref={categoriesRef}
+              className={`navbar__dropdown ${categoriesOpen ? 'navbar__dropdown--open' : ''}`}
+              onMouseLeave={() => setCategoriesOpen(false)}
+            >
               <button
                 className={`navbar__link navbar__dropdown-toggle ${pathname.startsWith('/category') ? 'navbar__link--active' : ''}`}
                 onClick={() => {
@@ -138,23 +172,49 @@ export default function Navbar() {
                 <ChevronDown size={13} className={`navbar__dropdown-chevron ${categoriesOpen ? 'navbar__dropdown-chevron--open' : ''}`} />
               </button>
               {categoriesOpen && (
-                <div
-                  className="navbar__dropdown-menu navbar__dropdown-menu--categories"
-                  onMouseLeave={() => setCategoriesOpen(false)}
-                >
-                  <div className="navbar__dropdown-header">Explore Categories</div>
-                  <div className="navbar__dropdown-grid">
-                    {categories.map(c => (
-                        <Link
-                        key={c.id}
-                        href={`/category/${c.id}`}
-                        prefetch={false}
-                        className="navbar__dropdown-pill"
-                        onClick={() => setCategoriesOpen(false)}
-                      >
-                        <span className="navbar__dropdown-icon">{c.icon}</span>
-                        <span className="navbar__dropdown-label">{c.name}</span>
-                      </Link>
+                <div className="navbar__dropdown-menu navbar__dropdown-menu--categories">
+                  <div className="navbar__dropdown-top">
+                    <span className="navbar__dropdown-header">Explore Categories</span>
+                    <Link
+                      href="/search"
+                      prefetch={false}
+                      className="navbar__dropdown-all-link"
+                      onClick={() => setCategoriesOpen(false)}
+                    >
+                      Browse All <ChevronRight size={12} />
+                    </Link>
+                  </div>
+                  <div className="navbar__cat-sections">
+                    {CATEGORY_GROUPS.map(group => (
+                      <div key={group.key} className="navbar__cat-group">
+                        <div className="navbar__cat-group-label">{group.label}</div>
+                        <div className="navbar__cat-grid">
+                          {group.ids.map(id => {
+                            const cat = CATEGORIES[id];
+                            if (!cat) return null;
+                            const visual = CATEGORY_VISUALS[id];
+                            const active = pathname === `/category/${id}`;
+                            return (
+                              <Link
+                                key={id}
+                                href={`/category/${id}`}
+                                prefetch={false}
+                                className={`navbar__cat-card ${active ? 'navbar__cat-card--active' : ''}`}
+                                style={{ '--cat-tone': visual?.tone ?? 'var(--accent)' } as CSSProperties}
+                                onClick={() => setCategoriesOpen(false)}
+                              >
+                                <span className="navbar__cat-icon-box" aria-hidden="true">
+                                  <CategoryIcon id={id} size={15} />
+                                </span>
+                                <span className="navbar__cat-text">
+                                  <span className="navbar__cat-title">{cat.shortName}</span>
+                                  <span className="navbar__cat-sub">{visual?.subtitle ?? cat.type}</span>
+                                </span>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      </div>
                     ))}
                   </div>
                 </div>
@@ -163,8 +223,10 @@ export default function Navbar() {
 
             {/* Genres Dropdown */}
             <div
+              ref={genresRef}
               className={`navbar__dropdown ${genresOpen ? 'navbar__dropdown--open' : ''}`}
               onMouseEnter={loadGenres}
+              onMouseLeave={() => setGenresOpen(false)}
             >
               <button
                 className={`navbar__link navbar__dropdown-toggle ${pathname.startsWith('/genre') ? 'navbar__link--active' : ''}`}
@@ -180,8 +242,10 @@ export default function Navbar() {
                 <ChevronDown size={13} className={`navbar__dropdown-chevron ${genresOpen ? 'navbar__dropdown-chevron--open' : ''}`} />
               </button>
               {genresOpen && (
-                <div className="navbar__dropdown-menu navbar__dropdown-menu--genres" onMouseLeave={() => setGenresOpen(false)}>
-                  <div className="navbar__dropdown-header">Browse By Genre</div>
+                <div className="navbar__dropdown-menu navbar__dropdown-menu--genres">
+                  <div className="navbar__dropdown-top">
+                    <span className="navbar__dropdown-header">Browse By Genre</span>
+                  </div>
                   <div className="navbar__dropdown-grid">
                     {genres.length === 0 && <span className="navbar__dropdown-empty">Loading genres…</span>}
                     {genres.map(g => (
@@ -253,8 +317,14 @@ export default function Navbar() {
             {mobileCategoriesOpen && (
               <div className="mobile-nav__genres">
                 {categories.map(c => (
-                  <Link key={c.id} href={`/category/${c.id}`} prefetch={false} className="mobile-nav__genre">
-                    {c.icon} {c.name}
+                  <Link
+                    key={c.id}
+                    href={`/category/${c.id}`}
+                    prefetch={false}
+                    className={`mobile-nav__genre mobile-nav__genre--cat ${pathname === `/category/${c.id}` ? 'mobile-nav__genre--active' : ''}`}
+                  >
+                    <CategoryIcon id={c.id} size={14} className="mobile-nav__cat-icon" />
+                    <span>{c.shortName}</span>
                   </Link>
                 ))}
               </div>

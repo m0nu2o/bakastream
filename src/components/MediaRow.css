@@ -76,11 +76,15 @@
   opacity: 1;
 }
 .media-row__arrow:hover {
-  background: var(--accent, #F70063);
+  background: var(--accent, #F01820);
   border-color: var(--accent-subtle, #F7D5DF);
   color: #ffffff;
-  transform: translateY(-50%) scale(1.08);
-  box-shadow: 0 0 22px rgba(247, 0, 99, 0.6);
+  transform: translateY(-50%) scale(1.1);
+  box-shadow: 0 0 22px var(--accent-subtle);
+}
+.media-row__arrow:active {
+  transform: translateY(-50%) scale(0.94);
+  transition-duration: 70ms;
 }
 .media-row__arrow--left {
   left: 1rem;

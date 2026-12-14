@@ -45,8 +45,14 @@
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.16s var(--ease-snappy, ease), background-color 0.18s ease, color 0.18s ease, box-shadow 0.2s ease;
   white-space: nowrap;
+}
+
+.trending-showcase__tab:active,
+.trending-showcase__genre-chip:active {
+  transform: scale(0.95) !important;
+  transition-duration: 70ms;
 }
 
 .trending-showcase__tab:hover {
@@ -167,8 +173,13 @@
   background: var(--accent);
   border-color: var(--accent);
   color: #ffffff;
-  transform: translateY(-50%) scale(1.08);
-  box-shadow: 0 0 22px var(--accent-subtle);
+  transform: translateY(-50%) scale(1.1);
+  box-shadow: 0 0 24px var(--accent-subtle);
+}
+
+.trending-showcase__edge-btn:active {
+  transform: translateY(-50%) scale(0.94);
+  transition-duration: 70ms;
 }
 
 .trending-showcase__edge-btn--left {
