@@ -43,6 +43,8 @@ interface Props {
   onSelectAudioOption?: (opt: AudioLanguageOption) => void;
   prevEpisodeHref?: string | null;
   nextEpisodeHref?: string | null;
+  highQualityLabel?: string;
+  onSwitchToHighQuality?: () => void;
   onFallbackToEmbed?: () => void;
   /** Called when the user picks another audio language. */
   onLanguageChange?: (label: string) => void;
@@ -68,6 +70,8 @@ export default function VideoPlayer({
   onSelectAudioOption,
   prevEpisodeHref,
   nextEpisodeHref,
+  highQualityLabel,
+  onSwitchToHighQuality,
   onFallbackToEmbed,
 }: Props) {
   const router = useRouter();
@@ -173,6 +177,10 @@ export default function VideoPlayer({
     }
     return 'Auto';
   }, [levels, activeLevel, activeMirror?.quality, detectedHeight]);
+
+  const maxNativeHeight = Math.max(detectedHeight, ...levels.map(l => l.height));
+  const hasNative1080Plus =
+    maxNativeHeight >= 1080 || /1080|1440|2160|4k/i.test(activeMirror?.quality ?? '');
 
   const tryFailoverOrError = useCallback(
     (msg: string) => {
@@ -1218,6 +1226,22 @@ export default function VideoPlayer({
           <div className="videoplayer__settings">
             <button
               type="button"
+              className="videoplayer__quality-pill"
+              onClick={() => {
+                if (settingsOpen && settingsTab === 'quality') {
+                  setSettingsOpen(false);
+                } else {
+                  setSettingsTab('quality');
+                  setSettingsOpen(true);
+                }
+              }}
+              aria-label="Select video quality"
+              title="Switch video quality"
+            >
+              {currentQualityLabel === 'Auto' ? 'HD' : currentQualityLabel}
+            </button>
+            <button
+              type="button"
               className="videoplayer__btn"
               onClick={() => {
                 setSettingsTab('main');
@@ -1316,6 +1340,21 @@ export default function VideoPlayer({
                       ))}
                     {settingsTab === 'quality' && (
                       <>
+                        {!hasNative1080Plus && onSwitchToHighQuality && (
+                          <button
+                            type="button"
+                            className="videoplayer__menu-item videoplayer__menu-hq"
+                            onClick={() => {
+                              setSettingsOpen(false);
+                              onSwitchToHighQuality();
+                            }}
+                          >
+                            <span>⚡ 1080p / 4K</span>
+                            <span className="videoplayer__menu-val">
+                              {highQualityLabel ?? 'HD Server'}
+                            </span>
+                          </button>
+                        )}
                         {levels.length > 1 ? (
                           <>
                             <button

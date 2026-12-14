@@ -575,6 +575,14 @@ export default function WatchClient({
     showSmartBanner,
   ]);
 
+  const handleSwitchToHighQuality = useCallback(() => {
+    const target = isAnime ? 'vidrock-anime' : 'vidrock';
+    const fallback = isAnime ? 'vidsrc-pm-anime' : 'vidsrc-pm';
+    const chosen = ProviderTelemetry.isInCooldown(target) ? fallback : target;
+    showSmartBanner('⚡ Switched to 1080p / 4K stream');
+    handleServerChange(chosen);
+  }, [handleServerChange, isAnime, showSmartBanner]);
+
   const deckProps = useMemo(
     () => ({
       servers: compatibleServers,
@@ -670,6 +678,8 @@ export default function WatchClient({
           onSelectAudioOption={handleSelectAudioOption}
           prevEpisodeHref={prevEpisodeHref}
           nextEpisodeHref={nextEpisodeHref}
+          highQualityLabel={isAnime ? 'VidRock Anime' : 'VidRock 4K'}
+          onSwitchToHighQuality={handleSwitchToHighQuality}
           onFallbackToEmbed={handleFallbackFromDirectPlayer}
         />
         <LuminaServerDeck {...deckProps} />
@@ -737,6 +747,8 @@ export default function WatchClient({
         onSelectAudioOption={handleSelectAudioOption}
         prevEpisodeHref={prevEpisodeHref}
         nextEpisodeHref={nextEpisodeHref}
+        highQualityLabel={isAnime ? 'VidRock Anime' : 'VidRock 4K'}
+        onSwitchToHighQuality={handleSwitchToHighQuality}
       />
       <LuminaServerDeck {...deckProps} />
     </div>

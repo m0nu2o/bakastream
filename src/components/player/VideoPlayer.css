@@ -615,22 +615,65 @@
 
 .videoplayer__settings {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 .videoplayer__menu {
   position: absolute;
   bottom: 46px;
   right: 0;
-  min-width: 185px;
-  max-height: min(260px, calc(100% - 76px));
+  min-width: 196px;
+  max-height: min(270px, 52vh);
   overflow-y: auto;
   background: rgba(13, 14, 22, 0.96);
   backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 12px;
   padding: 0.45rem;
-  z-index: 25;
+  z-index: 35;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78);
+}
+
+.videoplayer__quality-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 30px;
+  padding: 0 0.55rem;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: rgba(255, 255, 255, 0.94);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.videoplayer__quality-pill:hover {
+  background: color-mix(in srgb, var(--accent, #F01820) 24%, transparent);
+  border-color: var(--accent, #F01820);
+  color: #fff;
+}
+
+.videoplayer__menu-hq {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--accent-hover, #ff5c62);
+  background: color-mix(in srgb, var(--accent, #F01820) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent, #F01820) 35%, transparent);
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.videoplayer__menu-hq:hover {
+  background: color-mix(in srgb, var(--accent, #F01820) 26%, transparent) !important;
 }
 
 .videoplayer__menu-item {
@@ -734,10 +777,15 @@
     bottom: 4rem;
   }
   .videoplayer__menu {
-    bottom: 40px;
-    min-width: 168px;
-    max-height: 138px;
+    bottom: 38px;
+    min-width: 175px;
+    max-height: min(210px, 46vh);
     padding: 0.3rem;
+  }
+  .videoplayer__quality-pill {
+    height: 26px;
+    padding: 0 0.42rem;
+    font-size: 0.66rem;
   }
   .videoplayer__menu-item {
     font-size: 0.76rem;

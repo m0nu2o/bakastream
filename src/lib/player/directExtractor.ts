@@ -265,7 +265,7 @@ export async function extractDirectStreams(params: {
       ? `tv/${params.id}/${params.season ?? 1}/${params.episode ?? 1}`
       : `movie/${params.id}`;
 
-  const cacheKey = `bakastream:direct:v1:${path}`;
+  const cacheKey = `bakastream:direct:v2:${path}`;
   try {
     const cachedRaw = window.sessionStorage.getItem(cacheKey);
     if (cachedRaw) {
@@ -381,20 +381,38 @@ export async function extractDirectStreams(params: {
   const verified: ScoredCandidate[] = phase1Candidates.filter((_, i) => phase1Results[i]);
   const verifiedLangs = new Set(verified.map(v => v.langKey));
 
-  // Phase 2: fallback probe ONLY for languages that missed Phase 1 + 1 backup mirror for top lang
+  // Phase 2: fallback probe for languages that missed Phase 1 PLUS distinct quality tiers
+  // (e.g., 1080p / 720p / 480p) so the player quality selector offers real resolution switching.
   const prefKey = params.preferredLanguage?.trim().toLowerCase();
   const phase2Candidates: ScoredCandidate[] = [];
+  const seenCandidateUrls = new Set(phase1Candidates.map(c => c.url));
+  const addPhase2 = (c?: ScoredCandidate) => {
+    if (!c || seenCandidateUrls.has(c.url) || c.cdnScore <= -10) return;
+    seenCandidateUrls.add(c.url);
+    phase2Candidates.push(c);
+  };
+
   for (const [langKey, bucket] of byLang.entries()) {
     if (!verifiedLangs.has(langKey) && bucket[1]) {
-      phase2Candidates.push(bucket[1]);
-    } else if (
+      addPhase2(bucket[1]);
+      continue;
+    }
+    if (
       verifiedLangs.has(langKey) &&
-      bucket[1] &&
-      bucket[1].cdnScore > 0 &&
-      (langKey === prefKey || langKey === 'hindi' || langKey === 'english') &&
-      phase2Candidates.length < 4
+      (langKey === prefKey || langKey === 'hindi' || langKey === 'english' || langKey === 'japanese')
     ) {
-      phase2Candidates.push(bucket[1]);
+      const seenQuals = new Set(verified.filter(v => v.langKey === langKey).map(v => v.quality ?? ''));
+      for (const cand of bucket) {
+        if (phase2Candidates.length >= 6) break;
+        const q = cand.quality ?? '';
+        if (q && !seenQuals.has(q)) {
+          seenQuals.add(q);
+          addPhase2(cand);
+        }
+      }
+      if (phase2Candidates.length < 6 && bucket[1]) {
+        addPhase2(bucket[1]);
+      }
     }
   }
 
